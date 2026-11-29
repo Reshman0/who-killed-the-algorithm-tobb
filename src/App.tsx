@@ -201,7 +201,7 @@ export default function App() {
           ))}
         </nav>
         <div className="top-actions">
-          <span className="pill" title="Bulunan deliller / pano çıkarımları">📁 {stats.evidence}/{c.evidence.length} · 🧷 {stats.deductions}</span>
+          <span className="pill" title={`Açık delil / toplam delil · pano çıkarımı. Oyun ${c.evidence.filter((e) => !e.locked).length} açık delille başlar; kilitliler sorgu ve krizlerle açılır.`}>📁 {stats.evidence}/{c.evidence.length} · 🧷 {stats.deductions}</span>
           <button
             className={`ai-switch ${flags.aiDialogue ? 'on' : ''}`}
             onClick={() => {

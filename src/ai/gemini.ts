@@ -4,7 +4,8 @@ import type { Dialogue, Suspect } from '../engine/types';
 // Gerçek koruması: modelin cevabında orijinalde olmayan saat/sayı/IP/kimlik geçerse statik cevaba dönülür.
 const KEY_STORAGE = 'wkta.geminiKey';
 const MODEL_STORAGE = 'wkta.geminiModel';
-export const DEFAULT_MODEL = 'gemini-2.5-flash';
+export const DEFAULT_MODEL = 'gemini-3.1-flash-lite';
+const RETIRED = ['gemini-2.5-flash', 'gemini-2.5-flash-lite', 'gemini-2.0-flash']; // yeni kullanıcılara kapalı
 
 export function getGeminiKey(): string {
   try {
@@ -13,7 +14,7 @@ export function getGeminiKey(): string {
 }
 export function setGeminiKey(k: string) { try { localStorage.setItem(KEY_STORAGE, k.trim()); } catch { /* */ } }
 export function getGeminiModel(): string {
-  try { return localStorage.getItem(MODEL_STORAGE) || DEFAULT_MODEL; } catch { return DEFAULT_MODEL; }
+  try { const m = localStorage.getItem(MODEL_STORAGE); return m && !RETIRED.includes(m) ? m : DEFAULT_MODEL; } catch { return DEFAULT_MODEL; }
 }
 export function setGeminiModel(m: string) { try { localStorage.setItem(MODEL_STORAGE, m.trim() || DEFAULT_MODEL); } catch { /* */ } }
 

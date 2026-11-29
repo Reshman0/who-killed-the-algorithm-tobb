@@ -38,7 +38,8 @@ export function Settings({ flags, setFlags, onClose, onReset, onCrisis1, onCaseU
         )}
         <h3>Gemini</h3>
         <p className="muted small">Gemini yalnızca şüpheli repliklerine üslup katar. Cevapta vaka dosyasında olmayan bir saat, sayı ya da kimlik çıkarsa statik cevaba düşülür.</p>
-        <label className="field">API anahtarı<input type="password" value={key} onChange={(e) => setKey(e.target.value)} placeholder="AIza..." /></label>
+        <label className="field">API anahtarı<input type="password" value={key} onChange={(e) => setKey(e.target.value)} placeholder="AIza... ya da AQ...." /></label>
+        <p className="muted small">Anahtarı <a href="https://aistudio.google.com/apikey" target="_blank" rel="noreferrer">aistudio.google.com/apikey</a> adresinden ücretsiz al. Yalnızca bu tarayıcıda saklanır, hiçbir sunucuya kaydedilmez.</p>
         <label className="field">Model<input value={model} onChange={(e) => setModel(e.target.value)} /></label>
         <div className="row between">
           <button className="danger-btn" onClick={onReset}>İlerlemeyi sıfırla</button>
