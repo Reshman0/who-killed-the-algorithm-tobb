@@ -1,5 +1,5 @@
 import type { Case } from './types';
-import type { Progress, SubmittedReport } from './state';
+import { deductionInvalid, foundDeductions, validFoundDeductions, type Progress, type SubmittedReport } from './state';
 
 export interface Feedback { tone: 'good' | 'warn' | 'bad'; text: string }
 export interface Evaluation {
@@ -9,6 +9,7 @@ export interface Evaluation {
   breakdown: { label: string; got: number; max: number }[];
   feedback: Feedback[];
   solved: boolean;
+  crisis?: { title: string; lines: Feedback[] };
 }
 
 // Kanıt olmadan doğru tahmin tam puan alamaz: puanın %65'i kanıt, çıkarım ve kalibrasyona bağlıdır.
@@ -30,25 +31,36 @@ export function evaluate(c: Case, p: Progress, r: SubmittedReport): Evaluation {
     ? { tone: 'good', text: `Değişikliği fiilen yapan kişi ${resp?.name}. Ama tek sorumlu o değil: yetkiyi iptal etmeyen süreç de kök nedenin parçası.` }
     : { tone: 'bad', text: `${resp?.name ?? 'Seçilen kişi'} 08:42 değişikliğini yapmış olamaz; kayıtlar başka birini gösteriyor.` });
 
+  // Kriz 1: geçersiz deliller kanıt sayılmaz
+  const isInvalid = (id: string) => c.evidence.find((e) => e.id === id)?.status === 'invalid';
+  const validPicked = r.evidenceIds.filter((id) => !isInvalid(id));
+  const invalidPicked = r.evidenceIds.filter(isInvalid);
+
   // Kanıt kapsaması
   let groupPts = 0;
   for (const g of t.requiredEvidenceGroups) {
-    const hit = g.anyOf.some((id) => r.evidenceIds.includes(id));
+    const hit = g.anyOf.some((id) => validPicked.includes(id));
     if (hit) { groupPts += 10; fb.push({ tone: 'good', text: `Kanıtlandı: ${g.label}.` }); }
     else fb.push({ tone: 'warn', text: `Eksik kanıt: ${g.label}. Bunu destekleyen bir delil seçmedin.` });
   }
-  const misleading = r.evidenceIds.filter((id) => t.misleadingEvidence.includes(id));
-  const penalty = Math.min(groupPts, misleading.length * 4);
-  if (misleading.length) {
+  const misleading = validPicked.filter((id) => t.misleadingEvidence.includes(id));
+  const penalty = Math.min(groupPts, misleading.length * 4 + invalidPicked.length * 5);
+  if (invalidPicked.length) {
+    const names = invalidPicked.map((id) => c.evidence.find((e) => e.id === id)?.title).join(', ');
+    fb.push({ tone: 'bad', text: `Geçersiz delil kanıt sayılmadı (${names}). Yanlış zaman damgalı bir kayda dayanmak raporu zayıflatır. −${invalidPicked.length * 5}` });
+  }
+  {
     const names = misleading.map((id) => c.evidence.find((e) => e.id === id)?.title).join(', ');
-    fb.push({ tone: 'warn', text: `Yanıltıcı delil seçtin (${names}): bunlar ilk bakışta şüphe uyandırıyor ama neden hakkında bir şey kanıtlamıyor. −${penalty}` });
+    if (misleading.length) fb.push({ tone: 'warn', text: `Yanıltıcı delil seçtin (${names}): bunlar ilk bakışta şüphe uyandırıyor ama neden hakkında bir şey kanıtlamıyor. −${penalty}` });
   }
   const evidencePts = groupPts - penalty;
 
   // Çıkarımlar
   const dedMax = 15;
-  const dedPts = Math.round(Math.min(1, p.deductions.length / 5) * dedMax);
-  fb.push({ tone: p.deductions.length >= 3 ? 'good' : 'warn', text: `Panoda ${p.deductions.length}/${c.deductions.length} bağlantı veya çelişki buldun.` });
+  const validDed = validFoundDeductions(c, p).length;
+  const invalidDed = foundDeductions(c, p).filter((d) => deductionInvalid(c, d));
+  const dedPts = Math.round(Math.min(1, validDed / 5) * dedMax);
+  fb.push({ tone: validDed >= 3 ? 'good' : 'warn', text: `Panoda ${validDed} geçerli bağlantı veya çelişki buldun${invalidDed.length ? ` (${invalidDed.length} çıkarım geçersiz delile dayandığı için sayılmadı)` : ''}.` });
 
   // Güven kalibrasyonu
   const strength = (causePts + respPts + evidencePts) / 75; // 0..1
@@ -63,10 +75,30 @@ export function evaluate(c: Case, p: Progress, r: SubmittedReport): Evaluation {
     score = Math.min(score, 35);
     fb.unshift({ tone: 'bad', text: 'Hiç kanıt sunmadın. Rastgele doğru tahmin tam puan kazandırmaz (en fazla 35).' });
   }
+  // Sonuç ekranındaki gerekçeli kriz açıklaması
+  let crisis: Evaluation['crisis'];
+  const invalidEv = c.evidence.filter((e) => e.status === 'invalid');
+  if (invalidEv.length) {
+    const lines: Feedback[] = invalidEv.map((e) => ({ tone: 'warn', text: `${e.title} geçersiz sayıldı: ${e.statusNote ?? ''}` }));
+    lines.push(invalidPicked.length
+      ? { tone: 'bad', text: 'Raporun bu geçersiz delili hâlâ kanıt olarak gösteriyor. Delili çıkarıp bağımsız kayıtlarla (kart ve VPN kayıtları, IT raporu) desteklemelisin.' }
+      : { tone: 'good', text: 'Raporun geçersiz delile dayanmıyor; kanıt zincirin kriz sonrasında da ayakta.' });
+    if (invalidDed.length) lines.push({ tone: 'warn', text: `Panoda geçersiz delile dayanan çıkarım(lar): ${invalidDed.map((d) => d.title).join(', ')}. Bunlar şüpheliyi suçlamak için kullanılamaz.` });
+    if (r.causeId === 'sabotage-admin') lines.push({ tone: 'bad', text: 'Sabotaj tezinin en güçlü dayanağı kamera kaydıydı. Kayıt bir gün önceye ait olduğu için Okan\'ı olay sabahına bağlayan geçerli kanıt kalmadı.' });
+    const prev = p.reportHistory?.[p.reportHistory.length - 1];
+    if (prev) {
+      const prevCause = c.causes.find((x) => x.id === prev.causeId)?.label;
+      lines.push({ tone: 'good', text: `Tahminini güncelledin: önceki rapor "${prevCause}" (${prev.score ?? '?'} puan, ${prev.evidenceIds.length} delil) → yeni rapor ${score} puan.` });
+    } else if (!r.crisisRevealed) {
+      lines.push({ tone: 'warn', text: 'Bu rapor kriz duyurusundan önce sunuldu. "Raporu düzenle" ile yeni bilgiye göre güncelleyebilirsin.' });
+    }
+    crisis = { title: 'Kriz Açıklaması · Yanlış Zaman Damgası', lines };
+  }
+
   const solved = causeOk && respOk && groupPts >= 30;
   const grade = score >= 90 ? 'Baş Dedektif' : score >= 70 ? 'Kıdemli Dedektif' : score >= 45 ? 'Dedektif Yardımcısı' : 'Çaylak';
   return {
-    score, max: 100, grade, solved, feedback: fb,
+    score, max: 100, grade, solved, feedback: fb, crisis,
     breakdown: [
       { label: 'Olay nedeni', got: causePts, max: 25 },
       { label: 'Değişikliği yapan', got: respPts, max: 10 },

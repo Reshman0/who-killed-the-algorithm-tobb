@@ -2,9 +2,9 @@ import { useState } from 'react';
 import { FLAG_LABELS, type Flags } from '../config/flags';
 import { getGeminiKey, getGeminiModel, setGeminiKey, setGeminiModel } from '../ai/gemini';
 
-interface Props { flags: Flags; setFlags: (f: Flags) => void; onClose: () => void; onReset: () => void }
+interface Props { flags: Flags; setFlags: (f: Flags) => void; onClose: () => void; onReset: () => void; onCrisis1?: () => void }
 
-export function Settings({ flags, setFlags, onClose, onReset }: Props) {
+export function Settings({ flags, setFlags, onClose, onReset, onCrisis1 }: Props) {
   const [key, setKey] = useState(getGeminiKey());
   const [model, setModel] = useState(getGeminiModel());
   const save = () => { setGeminiKey(key); setGeminiModel(model); onClose(); };
@@ -22,6 +22,9 @@ export function Settings({ flags, setFlags, onClose, onReset }: Props) {
             </label>
           ))}
         </div>
+        {onCrisis1 && (
+          <button onClick={onCrisis1}>🚨 Kriz 1'i şimdi tetikle (demo)</button>
+        )}
         <h3>Gemini</h3>
         <p className="muted small">Gemini yalnızca şüpheli repliklerine üslup katar. Cevapta vaka dosyasında olmayan bir saat, sayı ya da kimlik çıkarsa statik cevaba düşülür.</p>
         <label className="field">API anahtarı<input type="password" value={key} onChange={(e) => setKey(e.target.value)} placeholder="AIza..." /></label>

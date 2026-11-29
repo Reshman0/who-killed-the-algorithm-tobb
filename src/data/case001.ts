@@ -184,6 +184,8 @@ export const case001: Case = {
     },
     {
       id: 'e12',
+      status: 'suspicious',
+      statusNote: 'Tek taraflı ifade; bağımsız bir kayıtla doğrulanmadı.',
       title: 'İfade: Elif "Prod\'a dokunmadım"',
       category: 'statement',
       timestamp: '2026-11-24T10:15',
@@ -195,6 +197,8 @@ export const case001: Case = {
     },
     {
       id: 'e13',
+      status: 'suspicious',
+      statusNote: 'Tek taraflı ifade; bağımsız bir kayıtla doğrulanmadı.',
       title: 'İfade: Selin\'in Toplantı Odası',
       category: 'statement',
       timestamp: '2026-11-24T10:20',

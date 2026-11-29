@@ -10,6 +10,9 @@ export interface Progress {
   failedPairs: string[]; // denenmiş ama sonuç vermeyen çiftler "e1|e9"
   notes: Record<string, string>;
   report?: SubmittedReport;
+  reportHistory?: SubmittedReport[]; // önceki raporlar (kriz sonrası güncelleme karşılaştırması)
+  crisis1Revealed?: boolean;
+  crisis1Seen?: boolean; // oyuncu kriz bildirimini gördü mü
   startedAt: number;
 }
 
@@ -19,6 +22,8 @@ export interface SubmittedReport {
   evidenceIds: string[];
   confidence: number; // 0-100
   at: number;
+  score?: number;
+  crisisRevealed?: boolean; // rapor kriz duyurusundan sonra mı sunuldu
 }
 
 export const newProgress = (c: Case): Progress => ({
@@ -64,8 +69,15 @@ export function findDeduction(c: Case, a: string, b: string): Deduction | undefi
   return c.deductions.find((d) => pairKey(d.evidenceIds[0], d.evidenceIds[1]) === k);
 }
 
+export const evStatus = (c: Case, id: string) => c.evidence.find((e) => e.id === id)?.status ?? 'verified';
+// Geçersiz delile dayanan çıkarım artık kanıt değeri taşımaz.
+export const deductionInvalid = (c: Case, d: Deduction) => d.evidenceIds.some((id) => evStatus(c, id) === 'invalid');
+export const deductionSuspicious = (c: Case, d: Deduction) => !deductionInvalid(c, d) && d.evidenceIds.some((id) => evStatus(c, id) === 'suspicious');
+export const foundDeductions = (c: Case, p: Progress) => c.deductions.filter((d) => p.deductions.includes(d.id));
+export const validFoundDeductions = (c: Case, p: Progress) => foundDeductions(c, p).filter((d) => !deductionInvalid(c, d));
+
 export function suspectStatus(c: Case, p: Progress, suspectId: string): 'cleared' | 'implicated' | 'unknown' {
-  const found = c.deductions.filter((d) => p.deductions.includes(d.id));
+  const found = validFoundDeductions(c, p);
   if (found.some((d) => d.implicates?.includes(suspectId))) return 'implicated';
   if (found.some((d) => d.clears?.includes(suspectId))) return 'cleared';
   return 'unknown';

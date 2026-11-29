@@ -1,12 +1,12 @@
 import { useState } from 'react';
 import type { GameApi } from '../App';
-import { availableEvidence, findDeduction, isAvailable, pairKey } from '../engine/state';
-import { CATEGORY, fmtTime } from './common';
+import { availableEvidence, deductionInvalid, deductionSuspicious, findDeduction, isAvailable, pairKey } from '../engine/state';
+import { CATEGORY, StatusBadge, fmtTime } from './common';
 
 export function Board({ api }: { api: GameApi }) {
   const { c, p, flags, update, unlock, toast } = api;
   const [sel, setSel] = useState<string[]>([]);
-  const [last, setLast] = useState<{ ok: boolean; text: string; title?: string; kind?: string } | null>(null);
+  const [last, setLast] = useState<{ ok: boolean; text: string; title?: string; kind?: string; dId?: string } | null>(null);
   const [dragId, setDragId] = useState<string | null>(null);
   const ev = availableEvidence(c, p).sort((a, b) => a.timestamp.localeCompare(b.timestamp));
   const found = c.deductions.filter((d) => p.deductions.includes(d.id));
@@ -19,12 +19,12 @@ export function Board({ api }: { api: GameApi }) {
     const d = findDeduction(c, a, b);
     const k = pairKey(a, b);
     if (d) {
-      if (p.deductions.includes(d.id)) { setLast({ ok: true, title: d.title, text: 'Bu bağlantıyı zaten buldun.', kind: d.kind }); }
+      if (p.deductions.includes(d.id)) { setLast({ ok: true, title: d.title, text: 'Bu bağlantıyı zaten buldun.', kind: d.kind, dId: d.id }); }
       else {
         update((x) => ({ ...x, deductions: [...x.deductions, d.id] }));
         unlock(d.unlocks, 'pano çıkarımı');
         toast(`${d.kind === 'contradiction' ? '⚡ Çelişki' : '🔗 Bağlantı'} bulundu: ${d.title}`, 'success');
-        setLast({ ok: true, title: d.title, text: d.finding, kind: d.kind });
+        setLast({ ok: true, title: d.title, text: d.finding, kind: d.kind, dId: d.id });
       }
     } else {
       if (!p.failedPairs.includes(k)) update((x) => ({ ...x, failedPairs: [...x.failedPairs, k] }));
@@ -53,7 +53,7 @@ export function Board({ api }: { api: GameApi }) {
             {ev.map((e) => (
               <button
                 key={e.id}
-                className={`pin ${sel.includes(e.id) ? 'selected' : ''} ${dragId && dragId !== e.id ? 'droppable' : ''}`}
+                className={`pin ${e.status ?? ''} ${sel.includes(e.id) ? 'selected' : ''} ${dragId && dragId !== e.id ? 'droppable' : ''}`}
                 onClick={() => pick(e.id)}
                 draggable
                 onDragStart={() => setDragId(e.id)}
@@ -64,6 +64,7 @@ export function Board({ api }: { api: GameApi }) {
                 <span>{CATEGORY[e.category].icon}</span>
                 <strong>{e.title}</strong>
                 <small>{fmtTime(e.timestamp)}</small>
+                <StatusBadge e={e} compact />
               </button>
             ))}
           </div>
@@ -86,6 +87,13 @@ export function Board({ api }: { api: GameApi }) {
               <div className={`result ${last.ok ? (last.kind === 'contradiction' ? 'contra' : 'link') : 'none'}`}>
                 {last.title && <strong>{last.kind === 'contradiction' ? '⚡ Çelişki: ' : '🔗 Bağlantı: '}{last.title}</strong>}
                 <p>{last.text}</p>
+                {(() => {
+                  const d = last.dId ? c.deductions.find((x) => x.id === last.dId) : undefined;
+                  const w = !d ? undefined : deductionInvalid(c, d)
+                    ? '⚠️ Bu çıkarım GEÇERSİZ bir delile dayanıyor; final raporunda kanıt sayılmaz.'
+                    : deductionSuspicious(c, d) ? '⚠️ Şüpheli (doğrulanmamış) bir delile dayanıyor; bağımsız bir kayıtla destekle.' : undefined;
+                  return w && <p className="warn-text">{w}</p>;
+                })()}
               </div>
             )}
             <small className="muted">Açık delillerle bulunabilecek {reachable.length} bağlantı daha var.</small>
@@ -95,7 +103,9 @@ export function Board({ api }: { api: GameApi }) {
             {found.length === 0 && <p className="muted">Henüz bağlantı yok.</p>}
             <ul className="findings">
               {found.map((d) => (
-                <li key={d.id} className={d.kind}>
+                <li key={d.id} className={`${d.kind} ${deductionInvalid(c, d) ? 'invalid' : ''}`}>
+                  {deductionInvalid(c, d) && <span className="status-badge invalid">✖ Geçersiz delile dayanıyor</span>}
+                  {deductionSuspicious(c, d) && <span className="status-badge suspicious">? Doğrulanmamış delil içeriyor</span>}
                   <strong>{d.kind === 'contradiction' ? '⚡' : '🔗'} {d.title}</strong>
                   <p>{d.finding}</p>
                   <small>{d.evidenceIds.map((id) => c.evidence.find((e) => e.id === id)?.title).join(' + ')}</small>

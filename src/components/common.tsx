@@ -1,4 +1,4 @@
-import type { Evidence, EvidenceCategory } from '../engine/types';
+import { STATUS_LABEL, type Evidence, type EvidenceCategory } from '../engine/types';
 
 export const CATEGORY: Record<EvidenceCategory, { label: string; icon: string }> = {
   email: { label: 'E-posta', icon: '✉️' },
@@ -25,8 +25,21 @@ export function EvidenceBody({ e }: { e: Evidence }) {
         <span>{fmtTime(e.timestamp)}</span>
       </div>
       <div className="ev-source">Kaynak: {e.source}</div>
-      <pre className="ev-content">{e.content}</pre>
+      <div className={`ev-status ${e.status ?? 'verified'}`}>
+        <StatusBadge e={e} /> {e.statusNote ?? 'Bağımsız kayıtlarla tutarlı.'}
+      </div>
+      <pre className={`ev-content ${e.status === 'invalid' ? 'struck' : ''}`}>{e.content}</pre>
       <div className="tags">{e.tags.map((t) => <span key={t} className="tag">#{t}</span>)}</div>
     </>
+  );
+}
+
+export function StatusBadge({ e, compact }: { e: Evidence; compact?: boolean }) {
+  const s = e.status ?? 'verified';
+  const icon = s === 'verified' ? '✔' : s === 'suspicious' ? '?' : '✖';
+  return (
+    <span className={`status-badge ${s}`} title={e.statusNote ?? STATUS_LABEL[s]}>
+      {icon}{!compact && ` ${STATUS_LABEL[s]}`}
+    </span>
   );
 }

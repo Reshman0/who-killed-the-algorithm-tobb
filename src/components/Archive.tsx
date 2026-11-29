@@ -1,13 +1,14 @@
 import { useMemo, useState } from 'react';
 import type { GameApi } from '../App';
-import type { EvidenceCategory } from '../engine/types';
-import { CATEGORY, EvidenceBody, fmtTime } from './common';
+import { STATUS_LABEL, type EvidenceCategory, type EvidenceStatus } from '../engine/types';
+import { CATEGORY, EvidenceBody, StatusBadge, fmtTime } from './common';
 
 export function Archive({ api }: { api: GameApi }) {
   const { c, p, update } = api;
   const [cat, setCat] = useState<EvidenceCategory | 'all'>('all');
   const [tag, setTag] = useState<string>('');
   const [q, setQ] = useState('');
+  const [st, setSt] = useState<EvidenceStatus | 'all'>('all');
   const [open, setOpen] = useState<string | null>(null);
 
   const visible = c.evidence.filter((e) => !e.locked || p.unlocked.includes(e.id));
@@ -18,6 +19,7 @@ export function Archive({ api }: { api: GameApi }) {
   const list = visible
     .filter((e) => cat === 'all' || e.category === cat)
     .filter((e) => !tag || e.tags.includes(tag))
+    .filter((e) => st === 'all' || (e.status ?? 'verified') === st)
     .filter((e) => !q || (e.title + e.content + e.source).toLocaleLowerCase('tr').includes(q.toLocaleLowerCase('tr')))
     .sort((a, b) => a.timestamp.localeCompare(b.timestamp));
 
@@ -42,6 +44,12 @@ export function Archive({ api }: { api: GameApi }) {
             </button>
           ))}
         </div>
+        <div className="chips">
+          <span className="muted small">Durum:</span>
+          {(['all', 'verified', 'suspicious', 'invalid'] as const).map((k) => (
+            <button key={k} className={st === k ? 'chip active' : 'chip'} onClick={() => setSt(k)}>{k === 'all' ? 'Tümü' : STATUS_LABEL[k]}</button>
+          ))}
+        </div>
         <div className="chips tags-filter">
           {allTags.map((t) => (
             <button key={t} className={tag === t ? 'chip tag active' : 'chip tag'} onClick={() => setTag(tag === t ? '' : t)}>#{t}</button>
@@ -51,14 +59,17 @@ export function Archive({ api }: { api: GameApi }) {
       {list.length === 0 && <div className="empty card">Bu filtreye uyan delil yok. Filtreleri temizlemeyi dene.</div>}
       <div className="grid evidence-grid">
         {list.map((e) => (
-          <article key={e.id} className={`card evidence ${open === e.id ? 'open' : ''} ${p.viewed.includes(e.id) ? 'viewed' : 'new'}`}>
+          <article key={e.id} className={`card evidence ${e.status ?? ''} ${open === e.id ? 'open' : ''} ${p.viewed.includes(e.id) ? 'viewed' : 'new'}`}>
             <button className="ev-head" onClick={() => toggle(e.id)} aria-expanded={open === e.id}>
               <span className="ev-icon">{CATEGORY[e.category].icon}</span>
               <span className="ev-title">
                 <strong>{e.title}</strong>
                 <small>{fmtTime(e.timestamp)} · {CATEGORY[e.category].label}</small>
               </span>
-              {!p.viewed.includes(e.id) && <span className="badge">YENİ</span>}
+              <span className="ev-badges">
+                {!p.viewed.includes(e.id) && <span className="badge">YENİ</span>}
+                <StatusBadge e={e} compact />
+              </span>
             </button>
             {open === e.id && <EvidenceBody e={e} />}
           </article>

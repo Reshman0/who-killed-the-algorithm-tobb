@@ -14,8 +14,13 @@ export interface Suspect {
   alibi: string;
 }
 
+export type EvidenceStatus = 'verified' | 'suspicious' | 'invalid';
+export const STATUS_LABEL: Record<EvidenceStatus, string> = { verified: 'Doğrulandı', suspicious: 'Şüpheli', invalid: 'Geçersiz' };
+
 export interface Evidence {
   id: string;
+  status?: EvidenceStatus; // varsayılan 'verified' (Kriz 1)
+  statusNote?: string; // durumun gerekçesi
   title: string;
   category: EvidenceCategory;
   timestamp: string; // ISO benzeri "2026-11-24T08:42"

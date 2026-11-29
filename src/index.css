@@ -194,3 +194,31 @@ input[type=range] { width: 100%; accent-color: var(--accent); }
   .bar-row { grid-template-columns: 110px 1fr 44px; }
   .flags { grid-template-columns: 1fr; }
 }
+
+/* Kriz 1: delil durumları */
+.status-badge { display: inline-flex; align-items: center; gap: 3px; font-size: .7rem; font-weight: 700; padding: .12rem .45rem; border-radius: 6px; white-space: nowrap; }
+.status-badge.verified { color: var(--green); background: rgba(95,197,138,.14); }
+.status-badge.suspicious { color: var(--accent); background: rgba(232,176,75,.15); }
+.status-badge.invalid { color: var(--red); background: rgba(239,107,91,.16); }
+.ev-badges { margin-left: auto; display: flex; gap: .3rem; align-items: center; }
+.ev-badges .badge { margin-left: 0; }
+.ev-status { font-size: .82rem; margin-top: .5rem; display: flex; gap: .4rem; align-items: baseline; color: var(--muted); }
+.ev-status.invalid { color: var(--red); }
+.ev-content.struck { text-decoration: line-through; text-decoration-color: rgba(239,107,91,.7); opacity: .75; }
+.evidence.invalid { border-color: rgba(239,107,91,.6); }
+.pin .status-badge { align-self: flex-start; }
+.pin.invalid { background: #e9d6d0; text-decoration: line-through; text-decoration-color: var(--red); }
+.findings li.invalid { opacity: .7; border-color: var(--red); }
+.findings li.invalid strong { text-decoration: line-through; }
+.findings li .status-badge { margin-bottom: .2rem; }
+.warn-text { color: var(--accent); font-size: .88rem; }
+.timeline li.invalid .t-label { text-decoration: line-through; color: var(--muted); }
+.timeline li.invalid .t-dot { background: var(--red); }
+.timeline li.invalid .t-src { color: var(--red); }
+.crisis-banner { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; background: rgba(239,107,91,.1); border: 1px solid rgba(239,107,91,.45); border-radius: 12px; padding: .6rem .9rem; margin-bottom: 1rem; font-size: .9rem; }
+.crisis-banner button { margin-left: auto; }
+.crisis-modal { border-color: var(--red); }
+.crisis-tag { color: var(--red); font-weight: 800; font-size: .8rem; letter-spacing: .5px; }
+.crisis-list { padding-left: 0; list-style: none; display: flex; flex-direction: column; gap: .5rem; margin: .4rem 0; }
+.crisis-card { border-color: rgba(239,107,91,.55); }
+.pick-label { display: flex; gap: .4rem; flex-wrap: wrap; align-items: center; }

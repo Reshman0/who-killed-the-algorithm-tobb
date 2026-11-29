@@ -2,7 +2,7 @@ import { useState } from 'react';
 import type { GameApi } from '../App';
 import { availableEvidence } from '../engine/state';
 import { evaluate } from '../engine/evaluate';
-import { CATEGORY } from './common';
+import { CATEGORY, StatusBadge } from './common';
 
 export function Report({ api }: { api: GameApi }) {
   const { c, p, update, go } = api;
@@ -15,7 +15,13 @@ export function Report({ api }: { api: GameApi }) {
   const ev = availableEvidence(c, p);
 
   const submit = () => {
-    update((x) => ({ ...x, report: { causeId, responsibleId: respId, evidenceIds: picked, confidence: conf, at: Date.now() } }));
+    update((x) => {
+      const report = { causeId, responsibleId: respId, evidenceIds: picked, confidence: conf, at: Date.now(), crisisRevealed: !!x.crisis1Revealed };
+      const withReport = { ...x, report };
+      const scored = { ...report, score: evaluate(c, withReport, report).score };
+      const prevScored = x.report ? { ...x.report, score: evaluate(c, x, x.report).score } : undefined;
+      return { ...x, report: scored, reportHistory: prevScored ? [...(x.reportHistory ?? []), prevScored] : x.reportHistory };
+    });
     setEditing(false);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
@@ -44,6 +50,14 @@ export function Report({ api }: { api: GameApi }) {
             {r.feedback.map((f, i) => <li key={i} className={f.tone}>{f.text}</li>)}
           </ul>
         </div>
+        {r.crisis && (
+          <div className="card crisis-card">
+            <h3>🚨 {r.crisis.title}</h3>
+            <ul className="feedback">
+              {r.crisis.lines.map((f, i) => <li key={i} className={f.tone}>{f.text}</li>)}
+            </ul>
+          </div>
+        )}
         {r.solved && (
           <div className="card truth">
             <h3>Gerçekte ne oldu?</h3>
@@ -89,7 +103,7 @@ export function Report({ api }: { api: GameApi }) {
           {ev.map((e) => (
             <label key={e.id} className={`option ${picked.includes(e.id) ? 'active' : ''}`}>
               <input type="checkbox" checked={picked.includes(e.id)} onChange={() => setPicked((s) => (s.includes(e.id) ? s.filter((x) => x !== e.id) : [...s, e.id]))} />
-              <span>{CATEGORY[e.category].icon} {e.title}</span>
+              <span className="pick-label">{CATEGORY[e.category].icon} {e.title} <StatusBadge e={e} compact /></span>
             </label>
           ))}
         </div>
@@ -99,6 +113,9 @@ export function Report({ api }: { api: GameApi }) {
         <input type="range" min={0} max={100} step={5} value={conf} onChange={(e) => setConf(Number(e.target.value))} aria-label="Güven düzeyi" />
         <div className="row between muted"><small>Tahmin ediyorum</small><small>Eminim</small></div>
       </div>
+      {picked.some((id) => ev.find((e) => e.id === id)?.status === 'invalid') && (
+        <div className="card warn-box">✖ Seçtiğin delillerden biri GEÇERSİZ (yanlış zaman damgası). Kanıt sayılmayacak ve puan kaybettirecek.</div>
+      )}
       {picked.length === 0 && causeId && <div className="card warn-box">⚠️ Hiç kanıt seçmedin. Doğru tahmin etsen bile en fazla 35 puan alırsın.</div>}
       <div className="row gap">
         <button className="primary" disabled={!causeId || !respId} onClick={submit}>Raporu sun</button>

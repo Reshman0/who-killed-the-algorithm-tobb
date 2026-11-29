@@ -11,6 +11,8 @@ import { Timeline } from './components/Timeline';
 import { Report } from './components/Report';
 import { Settings } from './components/Settings';
 import { Toasts, type Toast } from './components/Toasts';
+import { applyCrisis1, shouldRevealCrisis1 } from './crisis/crisis1';
+import { CrisisBanner, CrisisModal } from './components/Crisis1';
 
 export type Tab = 'case' | 'archive' | 'interrogate' | 'board' | 'timeline' | 'report';
 const TABS: { id: Tab; label: string; icon: string }[] = [
@@ -30,12 +32,15 @@ export interface GameApi {
   unlock: (ids: string[] | undefined, reason: string) => void;
   toast: (text: string, tone?: Toast['tone']) => void;
   go: (t: Tab) => void;
+  revealCrisis1: () => void;
 }
 
 export default function App() {
-  const [c] = useState<Case>(case001);
+  const [base] = useState<Case>(case001);
   const [p, setP] = useState<Progress>(() => loadProgress(case001));
   const [flags, setFlags] = useState<Flags>(loadFlags);
+  // Kriz katmanları temel vaka dosyasının üstüne bayrakla uygulanır; temel veri hiç değiştirilmez.
+  const c = useMemo<Case>(() => (flags.crisis1 ? applyCrisis1(base, !!p.crisis1Revealed) : base), [base, flags.crisis1, p.crisis1Revealed]);
   const [tab, setTab] = useState<Tab>('case');
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [toasts, setToasts] = useState<Toast[]>([]);
@@ -65,7 +70,24 @@ export default function App() {
   }, [c, toast]);
 
   const go = useCallback((t: Tab) => { setTab(t); window.scrollTo({ top: 0 }); }, []);
-  const api: GameApi = useMemo(() => ({ c, p, flags, update, unlock, toast, go }), [c, p, flags, update, unlock, toast, go]);
+
+  const revealCrisis1 = useCallback(() => {
+    setP((prev) => (prev.crisis1Revealed ? prev : {
+      ...prev, crisis1Revealed: true, crisis1Seen: false,
+      unlocked: prev.unlocked.includes('e15') ? prev.unlocked : [...prev.unlocked, 'e15'],
+    }));
+  }, []);
+
+  // Kriz 1 oyunun ortasında otomatik tetiklenir; ?crisis1=now ile demo için hemen.
+  useEffect(() => {
+    if (!flags.crisis1 || p.crisis1Revealed) return;
+    if (new URLSearchParams(window.location.search).get('crisis1') === 'now') { revealCrisis1(); return; }
+    if (!shouldRevealCrisis1(p)) return;
+    const t = setTimeout(revealCrisis1, 1800);
+    return () => clearTimeout(t);
+  }, [flags.crisis1, p, revealCrisis1]);
+
+  const api: GameApi = useMemo(() => ({ c, p, flags, update, unlock, toast, go, revealCrisis1 }), [c, p, flags, update, unlock, toast, go, revealCrisis1]);
 
   const stats = {
     evidence: c.evidence.filter((e) => !e.locked || p.unlocked.includes(e.id)).length,
@@ -114,6 +136,7 @@ export default function App() {
       </header>
 
       <main className="content">
+        {flags.crisis1 && p.crisis1Revealed && <CrisisBanner api={api} />}
         {tab === 'case' && <CaseView api={api} />}
         {tab === 'archive' && <Archive api={api} />}
         {tab === 'interrogate' && <Interrogation api={api} />}
@@ -132,7 +155,13 @@ export default function App() {
       </nav>
 
       {settingsOpen && (
-        <Settings flags={flags} setFlags={setFlags} onClose={() => setSettingsOpen(false)} onReset={reset} />
+        <Settings
+          flags={flags} setFlags={setFlags} onClose={() => setSettingsOpen(false)} onReset={reset}
+          onCrisis1={flags.crisis1 && !p.crisis1Revealed ? () => { revealCrisis1(); setSettingsOpen(false); } : undefined}
+        />
+      )}
+      {flags.crisis1 && p.crisis1Revealed && !p.crisis1Seen && (
+        <CrisisModal api={api} onClose={() => update((x) => ({ ...x, crisis1Seen: true }))} />
       )}
       <Toasts items={toasts} />
     </div>
