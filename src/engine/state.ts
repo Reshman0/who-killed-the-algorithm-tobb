@@ -1,4 +1,5 @@
 import type { Case, Deduction, Evidence } from './types';
+import { isSameSourceDeduction } from '../crisis/wk4';
 
 // Oyuncu ilerlemesi yalnızca kimliklerle tutulur; böylece vaka dosyası güncellense bile kayıt bozulmaz.
 export interface Progress {
@@ -35,7 +36,9 @@ const storeKey = (caseId: string) => `wkta.progress.${caseId}`;
 export function loadProgress(c: Case): Progress {
   try {
     const raw = localStorage.getItem(storeKey(c.id));
-    if (raw) return reconcile(c, { ...newProgress(c), ...JSON.parse(raw) });
+    // Kayıt olduğu gibi yüklenir; kriz katmanlarının eklediği kimlikler kaybolmasın diye burada ayıklanmaz.
+    // Ayıklama (reconcile) yalnızca vaka verisi güncellenince, katmanlı vakaya göre yapılır.
+    if (raw) return { ...newProgress(c), ...JSON.parse(raw), caseId: c.id };
   } catch { /* bozuk kayıt → yeni oyun */ }
   return newProgress(c);
 }
@@ -75,9 +78,11 @@ export const deductionInvalid = (c: Case, d: Deduction) => d.evidenceIds.some((i
 export const deductionSuspicious = (c: Case, d: Deduction) => !deductionInvalid(c, d) && d.evidenceIds.some((id) => evStatus(c, id) === 'suspicious');
 export const foundDeductions = (c: Case, p: Progress) => c.deductions.filter((d) => p.deductions.includes(d.id));
 export const validFoundDeductions = (c: Case, p: Progress) => foundDeductions(c, p).filter((d) => !deductionInvalid(c, d));
+// Kanıt değeri taşıyan çıkarımlar: geçersiz delile dayanmayan ve bağımsız kaynaklardan gelenler
+export const strongFoundDeductions = (c: Case, p: Progress) => validFoundDeductions(c, p).filter((d) => !isSameSourceDeduction(c, d));
 
 export function suspectStatus(c: Case, p: Progress, suspectId: string): 'cleared' | 'implicated' | 'unknown' {
-  const found = validFoundDeductions(c, p);
+  const found = strongFoundDeductions(c, p);
   if (found.some((d) => d.implicates?.includes(suspectId))) return 'implicated';
   if (found.some((d) => d.clears?.includes(suspectId))) return 'cleared';
   return 'unknown';

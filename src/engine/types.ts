@@ -25,6 +25,7 @@ export interface Evidence {
   category: EvidenceCategory;
   timestamp: string; // ISO benzeri "2026-11-24T08:42"
   source: string;
+  origin?: string; // delili üreten asıl kaynak (kişi/sistem) — W-K4 bağımsız doğrulama
   content: string;
   tags: string[];
   locked?: boolean; // true ise sorgu/çıkarım ile açılır
@@ -88,4 +89,6 @@ export interface Case {
   timeline: TimelineEvent[];
   causes: CauseOption[];
   truth: Truth;
+  origins?: Record<string, string>; // origin id → okunabilir etiket
+  independenceCheck?: boolean; // W-K4 açık mı
 }

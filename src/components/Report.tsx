@@ -3,6 +3,7 @@ import type { GameApi } from '../App';
 import { availableEvidence } from '../engine/state';
 import { evaluate } from '../engine/evaluate';
 import { CATEGORY, StatusBadge } from './common';
+import { independence, originLabel, sameSourceGroups } from '../crisis/wk4';
 
 export function Report({ api }: { api: GameApi }) {
   const { c, p, update, go } = api;
@@ -115,6 +116,14 @@ export function Report({ api }: { api: GameApi }) {
       </div>
       {picked.some((id) => ev.find((e) => e.id === id)?.status === 'invalid') && (
         <div className="card warn-box">✖ Seçtiğin delillerden biri GEÇERSİZ (yanlış zaman damgası). Kanıt sayılmayacak ve puan kaybettirecek.</div>
+      )}
+      {c.independenceCheck && picked.length > 0 && (
+        <div className="card indep-box">
+          🔍 Seçtiğin {picked.length} delil <strong>{independence(c, picked).count}</strong> bağımsız kaynaktan geliyor.
+          {sameSourceGroups(c, picked).map(([o, ids]) => (
+            <div key={o} className="warn-text">⚠️ {ids.map((id) => ev.find((e) => e.id === id)?.title).join(' + ')}: hepsi "{originLabel(c, o)}" kaynaklı.</div>
+          ))}
+        </div>
       )}
       {picked.length === 0 && causeId && <div className="card warn-box">⚠️ Hiç kanıt seçmedin. Doğru tahmin etsen bile en fazla 35 puan alırsın.</div>}
       <div className="row gap">

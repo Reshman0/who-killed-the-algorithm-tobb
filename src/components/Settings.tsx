@@ -2,9 +2,9 @@ import { useState } from 'react';
 import { FLAG_LABELS, type Flags } from '../config/flags';
 import { getGeminiKey, getGeminiModel, setGeminiKey, setGeminiModel } from '../ai/gemini';
 
-interface Props { flags: Flags; setFlags: (f: Flags) => void; onClose: () => void; onReset: () => void; onCrisis1?: () => void }
+interface Props { flags: Flags; setFlags: (f: Flags) => void; onClose: () => void; onReset: () => void; onCrisis1?: () => void; onCaseUpdate?: () => void }
 
-export function Settings({ flags, setFlags, onClose, onReset, onCrisis1 }: Props) {
+export function Settings({ flags, setFlags, onClose, onReset, onCrisis1, onCaseUpdate }: Props) {
   const [key, setKey] = useState(getGeminiKey());
   const [model, setModel] = useState(getGeminiModel());
   const save = () => { setGeminiKey(key); setGeminiModel(model); onClose(); };
@@ -22,6 +22,7 @@ export function Settings({ flags, setFlags, onClose, onReset, onCrisis1 }: Props
             </label>
           ))}
         </div>
+        {onCaseUpdate && <button onClick={onCaseUpdate}>📥 Vaka güncellemesi yükle (JSON)</button>}
         {onCrisis1 && (
           <button onClick={onCrisis1}>🚨 Kriz 1'i şimdi tetikle (demo)</button>
         )}

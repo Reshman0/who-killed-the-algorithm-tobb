@@ -17,7 +17,7 @@ export const fmtTime = (ts: string) => {
   return `${Number(day)} ${months[Number(m)]} · ${t}`;
 };
 
-export function EvidenceBody({ e }: { e: Evidence }) {
+export function EvidenceBody({ e, origin }: { e: Evidence; origin?: string }) {
   return (
     <>
       <div className="ev-meta">
@@ -25,6 +25,7 @@ export function EvidenceBody({ e }: { e: Evidence }) {
         <span>{fmtTime(e.timestamp)}</span>
       </div>
       <div className="ev-source">Kaynak: {e.source}</div>
+      {origin && <div className="ev-source">Köken: {origin}</div>}
       <div className={`ev-status ${e.status ?? 'verified'}`}>
         <StatusBadge e={e} /> {e.statusNote ?? 'Bağımsız kayıtlarla tutarlı.'}
       </div>

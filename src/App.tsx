@@ -12,7 +12,19 @@ import { Report } from './components/Report';
 import { Settings } from './components/Settings';
 import { Toasts, type Toast } from './components/Toasts';
 import { applyCrisis1, shouldRevealCrisis1 } from './crisis/crisis1';
+import { applyWK4 } from './crisis/wk4';
 import { CrisisBanner, CrisisModal } from './components/Crisis1';
+import { CaseUpdate } from './components/CaseUpdate';
+import { applyCaseUpdate, loadCaseOverride, saveCaseOverride } from './engine/caseUpdate';
+import { reconcile } from './engine/state';
+
+// Kriz katmanları temel vaka dosyasının üstüne bayrakla uygulanır; temel veri hiç değiştirilmez.
+function buildCase(base: Case, flags: Flags, crisis1Revealed: boolean): Case {
+  let x = base;
+  if (flags.wk4SameSource) x = applyWK4(x);
+  if (flags.crisis1) x = applyCrisis1(x, crisis1Revealed);
+  return x;
+}
 
 export type Tab = 'case' | 'archive' | 'interrogate' | 'board' | 'timeline' | 'report';
 const TABS: { id: Tab; label: string; icon: string }[] = [
@@ -33,14 +45,16 @@ export interface GameApi {
   toast: (text: string, tone?: Toast['tone']) => void;
   go: (t: Tab) => void;
   revealCrisis1: () => void;
+  openCaseUpdate?: () => void;
 }
 
 export default function App() {
-  const [base] = useState<Case>(case001);
-  const [p, setP] = useState<Progress>(() => loadProgress(case001));
   const [flags, setFlags] = useState<Flags>(loadFlags);
-  // Kriz katmanları temel vaka dosyasının üstüne bayrakla uygulanır; temel veri hiç değiştirilmez.
-  const c = useMemo<Case>(() => (flags.crisis1 ? applyCrisis1(base, !!p.crisis1Revealed) : base), [base, flags.crisis1, p.crisis1Revealed]);
+  // W-K8: daha önce yüklenmiş bir vaka güncellemesi varsa onunla açılır
+  const [base, setBase] = useState<Case>(() => (loadFlags().wk8JsonUpdate && loadCaseOverride(case001)) || case001);
+  const [p, setP] = useState<Progress>(() => loadProgress(case001));
+  const c = useMemo<Case>(() => buildCase(base, flags, !!p.crisis1Revealed), [base, flags, p.crisis1Revealed]);
+  const [updateOpen, setUpdateOpen] = useState(false);
   const [tab, setTab] = useState<Tab>('case');
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [toasts, setToasts] = useState<Toast[]>([]);
@@ -87,7 +101,29 @@ export default function App() {
     return () => clearTimeout(t);
   }, [flags.crisis1, p, revealCrisis1]);
 
-  const api: GameApi = useMemo(() => ({ c, p, flags, update, unlock, toast, go, revealCrisis1 }), [c, p, flags, update, unlock, toast, go, revealCrisis1]);
+  // W-K8: oyun ortasında JSON ile vaka güncellemesi. Ya hep ya hiç; ilerleme kimliklerle korunur.
+  const applyUpdate = (raw: unknown) => {
+    const res = applyCaseUpdate(base, raw);
+    if (!res.ok) { toast('Vaka güncellemesi reddedildi; oyun değişmedi.', 'warn'); return res; }
+    const next = reconcile(buildCase(res.merged, flags, !!p.crisis1Revealed), p);
+    const lost = p.unlocked.length - next.unlocked.length + p.deductions.length - next.deductions.length + p.asked.length - next.asked.length;
+    setBase(res.merged);
+    saveCaseOverride(res.merged, res.merged.id);
+    setP(next);
+    toast(`Vaka v${res.merged.version} yüklendi. Soruşturman kaldığı yerden devam ediyor.`, 'success');
+    const kept = `İlerleme korundu: ${next.unlocked.length} açılmış delil, ${next.asked.length} soru, ${next.deductions.length} çıkarım${next.report ? ', final raporu' : ''}.` +
+      (lost > 0 ? ` (Güncellemede kaldırılan öğelere ait ${lost} kayıt ayıklandı.)` : '');
+    return { ok: true as const, summary: res.summary, kept };
+  };
+  const revertCase = () => {
+    saveCaseOverride(null, case001.id);
+    setBase(case001);
+    setP((prev) => reconcile(buildCase(case001, flags, !!prev.crisis1Revealed), prev));
+    toast('Orijinal vaka (v1) geri yüklendi; ilerlemen korundu.');
+  };
+  const openCaseUpdate = useMemo(() => (flags.wk8JsonUpdate ? () => setUpdateOpen(true) : undefined), [flags.wk8JsonUpdate]);
+
+  const api: GameApi = useMemo(() => ({ c, p, flags, update, unlock, toast, go, revealCrisis1, openCaseUpdate }), [c, p, flags, update, unlock, toast, go, revealCrisis1, openCaseUpdate]);
 
   const stats = {
     evidence: c.evidence.filter((e) => !e.locked || p.unlocked.includes(e.id)).length,
@@ -108,7 +144,7 @@ export default function App() {
           <span className="brand-icon">🕵️</span>
           <div>
             <strong>Who Killed the Algorithm?</strong>
-            <small>{c.subtitle}</small>
+            <small>{c.subtitle}{c.version > 1 && <span className="version-pill">v{c.version}</span>}</small>
           </div>
         </div>
         <nav className="tabs desktop-only" aria-label="Bölümler">
@@ -157,8 +193,12 @@ export default function App() {
       {settingsOpen && (
         <Settings
           flags={flags} setFlags={setFlags} onClose={() => setSettingsOpen(false)} onReset={reset}
+          onCaseUpdate={openCaseUpdate && (() => { setSettingsOpen(false); setUpdateOpen(true); })}
           onCrisis1={flags.crisis1 && !p.crisis1Revealed ? () => { revealCrisis1(); setSettingsOpen(false); } : undefined}
         />
+      )}
+      {updateOpen && flags.wk8JsonUpdate && (
+        <CaseUpdate base={base} isOverride={base !== case001} onApply={applyUpdate} onRevert={revertCase} onClose={() => setUpdateOpen(false)} />
       )}
       {flags.crisis1 && p.crisis1Revealed && !p.crisis1Seen && (
         <CrisisModal api={api} onClose={() => update((x) => ({ ...x, crisis1Seen: true }))} />

@@ -1,0 +1,51 @@
+{
+  "schema": "wkta-case-update/1",
+  "caseId": "case-001",
+  "version": 2,
+  "notes": "Adli bilişim ekibi bastion sunucusunun SSH kayıtlarını çıkardı ve izleme alarmına önbellek ayrıntısı eklendi.",
+  "upsert": {
+    "origins": { "bastion": "bastion-01 SSH ağ geçidi" },
+    "evidence": [
+      {
+        "id": "e16",
+        "origin": "bastion",
+        "title": "Bastion SSH Oturum Kaydı",
+        "category": "log",
+        "timestamp": "2026-11-24T08:41",
+        "source": "bastion-01 · auth.log",
+        "content": "08:41:52 ACCEPT key=ops-admin from 10.0.4.23 (ELIF-MBP)\n08:42:17 CMD recoctl set ctr_weight 3.5 --context prod-reco\n08:43:05 CLOSE session",
+        "tags": ["ssh", "ops-admin", "üretim", "08:42"],
+        "suspectIds": ["elif", "okan"],
+        "status": "verified"
+      },
+      {
+        "id": "e2",
+        "tags": ["alarm", "üretim", "09:00", "önbellek"],
+        "content": "09:00:03 ALERT reco_precision@10 0.61 → 0.12 (kritik)\n09:00:03 ALERT tüm segmentler için aynı top-3 öneri (item_812, item_77, item_3)\nNot: Önbellek 09:00'da yenilendi; yeni ağırlıklar ilk kez bu saatte kullanıcılara yansıdı.\nGüncelleme (v2): 08:42–09:00 arası eski önbellek servis edildiği için alarm 18 dakika gecikmeli tetiklendi."
+      }
+    ],
+    "dialogues": [
+      {
+        "id": "q-o4",
+        "suspectId": "okan",
+        "question": "Bastion kaydında ops-admin anahtarı 10.0.4.23'ten kullanılmış. Bu ne anlama geliyor?",
+        "answer": "O anahtar Elif'teki kopya. Ben o saatte bağlı değildim. Ama yetkiyi zamanında kapatmadığım için bu işte benim de payım var.",
+        "requires": ["e16"]
+      }
+    ],
+    "deductions": [
+      {
+        "id": "d16",
+        "evidenceIds": ["e16", "e8"],
+        "kind": "link",
+        "title": "SSH kaydı ekran kaydını doğruluyor",
+        "finding": "Bastion sunucusu, ops-admin anahtarının 08:41:52'de ELIF-MBP'den kullanıldığını ve 08:42:17'de ctr_weight komutunun prod-reco'da çalıştığını kaydetmiş. Elif'in ekran kaydıyla birebir örtüşüyor ve iki kayıt farklı sistemlerden geliyor.",
+        "implicates": ["elif"]
+      }
+    ],
+    "timeline": [
+      { "time": "08:41", "label": "Bastion: ops-admin anahtarıyla ELIF-MBP'den SSH oturumu", "evidenceId": "e16" }
+    ],
+    "truthEvidence": { "source": ["e16"] }
+  }
+}

@@ -2,6 +2,8 @@ import { useState } from 'react';
 import type { GameApi } from '../App';
 import { availableEvidence, deductionInvalid, deductionSuspicious, findDeduction, isAvailable, pairKey } from '../engine/state';
 import { CATEGORY, StatusBadge, fmtTime } from './common';
+import { independence, originLabel } from '../crisis/wk4';
+import type { Case } from '../engine/types';
 
 export function Board({ api }: { api: GameApi }) {
   const { c, p, flags, update, unlock, toast } = api;
@@ -27,6 +29,13 @@ export function Board({ api }: { api: GameApi }) {
         setLast({ ok: true, title: d.title, text: d.finding, kind: d.kind, dId: d.id });
       }
     } else {
+      const ind = independence(c, [a, b]);
+      if (c.independenceCheck && ind.sameSource) {
+        if (!p.failedPairs.includes(k)) update((x) => ({ ...x, failedPairs: [...x.failedPairs, k] }));
+        setLast({ ok: false, text: `Bu iki delil aynı kaynaktan geliyor (${originLabel(c, ind.origins[0])}). Biri diğerini bağımsız olarak doğrulamaz.` });
+        setSel([]);
+        return;
+      }
       if (!p.failedPairs.includes(k)) update((x) => ({ ...x, failedPairs: [...x.failedPairs, k] }));
       setLast({ ok: false, text: 'Bu iki delil arasında anlamlı bir bağlantı ya da çelişki yok. Saatlere, kişilere ve hesaplara odaklan.' });
     }
@@ -92,7 +101,10 @@ export function Board({ api }: { api: GameApi }) {
                   const w = !d ? undefined : deductionInvalid(c, d)
                     ? '⚠️ Bu çıkarım GEÇERSİZ bir delile dayanıyor; final raporunda kanıt sayılmaz.'
                     : deductionSuspicious(c, d) ? '⚠️ Şüpheli (doğrulanmamış) bir delile dayanıyor; bağımsız bir kayıtla destekle.' : undefined;
-                  return w && <p className="warn-text">{w}</p>;
+                  return <>
+                    {w && <p className="warn-text">{w}</p>}
+                    {d && <Independence c={c} ids={d.evidenceIds} />}
+                  </>;
                 })()}
               </div>
             )}
@@ -108,6 +120,7 @@ export function Board({ api }: { api: GameApi }) {
                   {deductionSuspicious(c, d) && <span className="status-badge suspicious">? Doğrulanmamış delil içeriyor</span>}
                   <strong>{d.kind === 'contradiction' ? '⚡' : '🔗'} {d.title}</strong>
                   <p>{d.finding}</p>
+                  <Independence c={c} ids={d.evidenceIds} />
                   <small>{d.evidenceIds.map((id) => c.evidence.find((e) => e.id === id)?.title).join(' + ')}</small>
                 </li>
               ))}
@@ -116,5 +129,17 @@ export function Board({ api }: { api: GameApi }) {
         </aside>
       </div>
     </section>
+  );
+}
+
+function Independence({ c, ids }: { c: Case; ids: string[] }) {
+  if (!c.independenceCheck) return null;
+  const ind = independence(c, ids);
+  return (
+    <div className={`indep ${ind.sameSource ? 'same' : 'ok'}`}>
+      {ind.sameSource
+        ? <>⚠️ Aynı kaynak: iki delil de "{originLabel(c, ind.origins[0])}" kaynaklı. Bağımsız doğrulama: <strong>{ind.count}</strong>. Bu çıkarım şüpheliyi aklamaz ya da suçlamaz.</>
+        : <>🔍 Bağımsız doğrulama: <strong>{ind.count}</strong> kaynak ({ind.origins.map((o) => originLabel(c, o)).join(', ')})</>}
+    </div>
   );
 }

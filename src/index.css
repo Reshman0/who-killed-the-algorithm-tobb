@@ -222,3 +222,15 @@ input[type=range] { width: 100%; accent-color: var(--accent); }
 .crisis-list { padding-left: 0; list-style: none; display: flex; flex-direction: column; gap: .5rem; margin: .4rem 0; }
 .crisis-card { border-color: rgba(239,107,91,.55); }
 .pick-label { display: flex; gap: .4rem; flex-wrap: wrap; align-items: center; }
+
+/* W-K4 bağımsız doğrulama */
+.indep { font-size: .8rem; margin: .35rem 0; padding: .35rem .55rem; border-radius: 8px; }
+.indep.ok { color: var(--green); background: rgba(95,197,138,.08); }
+.indep.same { color: var(--accent); background: rgba(232,176,75,.1); border: 1px dashed rgba(232,176,75,.5); }
+.indep-box { font-size: .92rem; }
+
+/* W-K8 vaka güncelleme */
+.json-input { width: 100%; margin: .5rem 0; background: var(--bg); color: var(--text); border: 1px solid var(--line); border-radius: 10px; padding: .6rem; font-family: ui-monospace, monospace; font-size: .8rem; }
+.diff { margin: .4rem 0; padding-left: 1.1rem; font-size: .88rem; line-height: 1.6; }
+.version-pill { font-size: .7rem; color: var(--blue); border: 1px solid var(--blue); border-radius: 6px; padding: 0 .3rem; margin-left: .3rem; }
+details summary { cursor: pointer; }

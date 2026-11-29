@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import type { GameApi } from '../App';
 import { STATUS_LABEL, type EvidenceCategory, type EvidenceStatus } from '../engine/types';
+import { originLabel, originOf } from '../crisis/wk4';
 import { CATEGORY, EvidenceBody, StatusBadge, fmtTime } from './common';
 
 export function Archive({ api }: { api: GameApi }) {
@@ -31,7 +32,10 @@ export function Archive({ api }: { api: GameApi }) {
   return (
     <section className="stack">
       <div className="section-head">
-        <h1>Delil Arşivi</h1>
+        <div className="row between">
+          <h1>Delil Arşivi</h1>
+          {api.openCaseUpdate && <button className="small" onClick={api.openCaseUpdate}>📥 Yeni vaka verisi (JSON)</button>}
+        </div>
         <p className="muted">{visible.length} delil açık · {p.viewed.length} incelendi{lockedCount > 0 && ` · ${lockedCount} kilitli delil sorgularda gizli`}</p>
       </div>
       <div className="filters card">
@@ -71,7 +75,7 @@ export function Archive({ api }: { api: GameApi }) {
                 <StatusBadge e={e} compact />
               </span>
             </button>
-            {open === e.id && <EvidenceBody e={e} />}
+            {open === e.id && <EvidenceBody e={e} origin={c.independenceCheck ? originLabel(c, originOf(e)) : undefined} />}
           </article>
         ))}
       </div>

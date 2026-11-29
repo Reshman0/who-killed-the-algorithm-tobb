@@ -1,5 +1,6 @@
 import type { Case } from './types';
-import { deductionInvalid, foundDeductions, validFoundDeductions, type Progress, type SubmittedReport } from './state';
+import { sameSourceGroups, independence, isSameSourceDeduction } from '../crisis/wk4';
+import { deductionInvalid, foundDeductions, strongFoundDeductions, type Progress, type SubmittedReport } from './state';
 
 export interface Feedback { tone: 'good' | 'warn' | 'bad'; text: string }
 export interface Evaluation {
@@ -57,10 +58,21 @@ export function evaluate(c: Case, p: Progress, r: SubmittedReport): Evaluation {
 
   // Çıkarımlar
   const dedMax = 15;
-  const validDed = validFoundDeductions(c, p).length;
+  const validDed = strongFoundDeductions(c, p).length;
+  const weakDed = foundDeductions(c, p).filter((d) => !deductionInvalid(c, d) && isSameSourceDeduction(c, d));
   const invalidDed = foundDeductions(c, p).filter((d) => deductionInvalid(c, d));
   const dedPts = Math.round(Math.min(1, validDed / 5) * dedMax);
-  fb.push({ tone: validDed >= 3 ? 'good' : 'warn', text: `Panoda ${validDed} geçerli bağlantı veya çelişki buldun${invalidDed.length ? ` (${invalidDed.length} çıkarım geçersiz delile dayandığı için sayılmadı)` : ''}.` });
+  fb.push({ tone: validDed >= 3 ? 'good' : 'warn', text: `Panoda ${validDed} geçerli bağlantı veya çelişki buldun${invalidDed.length ? ` (${invalidDed.length} çıkarım geçersiz delile dayandığı için sayılmadı)` : ''}${weakDed.length ? ` (${weakDed.length} çıkarım aynı kaynaktan geldiği için bağımsız doğrulama sayılmadı)` : ''}.` });
+
+  // W-K4: bağımsız doğrulama
+  if (c.independenceCheck && validPicked.length) {
+    const ind = independence(c, validPicked);
+    const groups = sameSourceGroups(c, validPicked);
+    fb.push({ tone: ind.count >= 4 ? 'good' : 'warn', text: `Kanıtların ${ind.count} bağımsız kaynaktan geliyor (${validPicked.length} delil).` });
+    for (const [origin, ids] of groups) {
+      fb.push({ tone: 'warn', text: `Aynı kaynak: ${ids.map((id) => c.evidence.find((e) => e.id === id)?.title).join(' + ')} → hepsi "${c.origins?.[origin] ?? origin}" kaynaklı; birbirini bağımsız doğrulamaz.` });
+    }
+  }
 
   // Güven kalibrasyonu
   const strength = (causePts + respPts + evidencePts) / 75; // 0..1

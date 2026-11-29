@@ -15,6 +15,9 @@ GDG on Campus TOBB ETÜ · Build with AI: Product & Crisis Hackathon · Senaryo 
 | Kriz 1'i hemen tetikle | Ayarlar (⚙️) → "Kriz 1'i şimdi tetikle" veya `?crisis1=now` |
 | Kriz 1 bayrağını kapat | Ayarlar → Kriz 1 kutusu veya `?noflags=crisis1` |
 | İlerlemeyi sıfırla | Ayarlar → "İlerlemeyi sıfırla" |
+| W-K8 JSON güncellemesi | Arşiv → "📥 Yeni vaka verisi (JSON)" → "Örnek güncelleme v2" veya "Hatalı örnek"; dosya seç / yapıştır da olur |
+| W-K4 aynı kaynak | Pano'da `Slack Mesajı + İfade: Elif "Prod'a dokunmadım"` birleştir |
+| Küçük kriz bayrakları | Ayarlar veya `?noflags=wk4SameSource,wk8JsonUpdate` |
 
 **Örnek çözüm yolu:** Sorgu → Okan'a 3 soru, Elif'e 3 soru, Deniz'e "10.0.4.23 kime ait?" → Pano'da `Config Logu + Kart Kayıtları`, `Config Logu + IP Tablosu`, `Toplantı Notu + Token E-postası`, `Slack + Terminal` → Rapor'da "Yanlış yetkilendirme + kazara üretim değişikliği", Elif, ilgili deliller.
 
@@ -23,9 +26,9 @@ GDG on Campus TOBB ETÜ · Build with AI: Product & Crisis Hackathon · Senaryo 
 | Gereksinim | Karşılığı |
 | --- | --- |
 | Vaka ekranı, ≥4 şüpheli | Olay özeti, hedef, 08:42 → 09:00 zaman damgaları, 4 şüpheli kartı (aklandı/şüpheli durumu panodan otomatik) |
-| Delil arşivi ≥8, filtre | 15 delil (e-posta, log, toplantı notu, ekran görüntüsü, mesaj, ifade, belge); kategori, etiket, durum ve metin filtresi |
+| Delil arşivi ≥8, filtre | 15 delil (v2 güncellemesiyle 16) (e-posta, log, toplantı notu, ekran görüntüsü, mesaj, ifade, belge); kategori, etiket, durum ve metin filtresi |
 | Sorgu, ≥3 soru/şüpheli, ipucu açma | 12 soru; cevaplar kilitli delilleri açar, bazı sorular önce bir delil bulunmasını ister |
-| Pano, ≥3 bağlantı/çelişki + zaman çizelgesi | 12 tanımlı çıkarım (bağlantı/çelişki); tıklayarak veya sürükle-bırak ile birleştirme; ipucu; delil buldukça açılan kronolojik akış |
+| Pano, ≥3 bağlantı/çelişki + zaman çizelgesi | 14 tanımlı çıkarım (bağlantı/çelişki); tıklayarak veya sürükle-bırak ile birleştirme; ipucu; delil buldukça açılan kronolojik akış |
 | Final raporu | Neden, değişikliği yapan kişi, kanıt seçimi, güven düzeyi; 5 kalemli puan ve gerekçeli geri bildirim |
 | Kanıtsız tahmin tam puan almaz | Hiç delil seçilmezse puan en fazla 35; puanın %65'i kanıt, çıkarım ve güven kalibrasyonuna bağlı |
 | AI yeni kanıt üretmez | Tüm gerçekler `src/data/case001.ts`'te; Gemini yalnızca sabit cevabı üslupla yeniden yazar |
@@ -41,6 +44,10 @@ src/
   engine/evaluate.ts    Final raporu puanlama ve gerekçeli geri bildirim
   config/flags.ts       Feature flag sistemi (varsayılan < localStorage < URL)
   crisis/crisis1.ts     Kriz 1 katmanı: temel vakanın üstüne uygulanan saf fonksiyon
+  crisis/wk4.ts         W-K4: delil kökeni, bağımsız doğrulama sayısı, aynı kaynak tespiti
+  engine/caseUpdate.ts  W-K8: JSON yama/tam vaka doğrulama ve birleştirme (ya hep ya hiç)
+public/samples/         W-K8 örnek güncelleme dosyaları (geçerli v2 ve bilerek hatalı)
+e2e/                    Playwright uçtan uca senaryoları (tam çözüm, Kriz 1, küçük krizler)
   ai/gemini.ts          Gemini üslup katmanı + gerçek koruması + statik yedek
   components/           Vaka, Arşiv, Sorgu, Pano, Zaman, Rapor, Ayarlar, Kriz bildirimi
 ```
@@ -76,10 +83,48 @@ npx firebase-tools deploy --only hosting --project who-killed-the-algorithm-tobb
 6. **Tahmin güncelleme:** Rapor her zaman "Raporu düzenle" ile güncellenebilir; önceki rapor puanıyla `reportHistory`'de saklanır. Sonuç ekranındaki **"Kriz Açıklaması"** kartı geçersiz delili ve nedenini, raporun ona dayanıp dayanmadığını, etkilenen çıkarımları, sabotaj tezinin neden çöktüğünü ve önceki/yeni rapor karşılaştırmasını gerekçeli olarak gösterir.
 7. **Geriye dönük tutarlılık:** Kriz bayrağı kapatıldığında oyun temel vakaya döner. Kayıtlı ilerleme kimlik tabanlı olduğu için bozulmaz. Kriz öncesi sunulmuş raporlar silinmez; kriz sonrası yeniden değerlendirilir ve oyuncuya güncelleme önerilir.
 
+### Küçük Kriz W-K4 — Aynı kaynaktan iki delil (Orta, +4)
+
+- Her delile `origin` (onu üreten asıl kişi ya da sistem) eklendi; etiketleri vaka dosyasındaki `origins` sözlüğünde. Arşivde her delilin "Köken" satırı görünür.
+- Bir çıkarımın **bağımsız doğrulama sayısı** = içerdiği delillerin farklı köken sayısı. Panoda her çıkarımın altında "🔍 Bağımsız doğrulama: N kaynak (…)" yazar.
+- İki delil aynı kökenden geliyorsa "⚠️ Aynı kaynak" uyarısı gösterilir. Örnek tuzak: Elif'in Slack mesajı ile sorgu ifadesi birbirini doğruluyor gibi görünür ama ikisi de Elif'in kendi beyanıdır. Bu tür çıkarımlar şüpheliyi aklamaz ya da suçlamaz ve pano puanına sayılmaz.
+- Tanımlı bir çıkarımı olmayan iki aynı kökenli delil birleştirilince de "birbirini bağımsız doğrulamaz" geri bildirimi verilir.
+- Final raporunda seçilen delillerin kaç bağımsız kaynaktan geldiği hem formda hem de gerekçeli geri bildirimde gösterilir; aynı kökenli gruplar ayrıca listelenir.
+- Bayrak: `wk4SameSource`. Kapalıyken köken bilgisi ve tuzak çıkarım gizlenir, oyun eski davranışına döner.
+
+### Küçük Kriz W-K8 — Oyun ortasında veri güncellemesi (Zor, +7)
+
+- Arşiv'deki **"📥 Yeni vaka verisi (JSON)"** (veya Ayarlar) penceresinden dosya seçilerek, yapıştırılarak ya da hazır örnekle güncel vaka verisi yüklenir. Oyuncu soruşturmanın ortasındayken yapılabilir; sayfa yenilenmez.
+- İki biçim desteklenir: **yama** (`schema: "wkta-case-update/1"`, `upsert` ve `remove`) ya da **tam vaka** nesnesi (pencereden "Mevcut vakayı JSON indir" ile şablonu alınabilir). Yama formatı:
+
+```json
+{
+  "schema": "wkta-case-update/1",
+  "caseId": "case-001",
+  "version": 2,
+  "notes": "Ne değişti",
+  "upsert": {
+    "evidence": [{ "id": "e16", "title": "…", "category": "log", "timestamp": "2026-11-24T08:41", "content": "…", "tags": [], "origin": "bastion" }],
+    "dialogues": [{ "id": "q-o4", "suspectId": "okan", "question": "…", "answer": "…", "requires": ["e16"] }],
+    "deductions": [{ "id": "d16", "evidenceIds": ["e16", "e8"], "kind": "link", "title": "…", "finding": "…" }],
+    "timeline": [{ "time": "08:41", "label": "…", "evidenceId": "e16" }],
+    "suspects": [], "origins": { "bastion": "…" }, "truthEvidence": { "source": ["e16"] }
+  },
+  "remove": { "evidence": [], "dialogues": [], "deductions": [] }
+}
+```
+
+- **Ya hep ya hiç doğrulama:** vaka kimliği, sürümün artması, zorunlu alanlar, kategori ve zaman damgası biçimi, tekrarlanan kimlikler, tüm çapraz referanslar (soru → şüpheli/delil, çıkarım → delil, zaman çizelgesi → delil, doğru çözüm → delil) kontrol edilir; doğru çözüm için gereken delillerin silinmesi engellenir. Tek bir hata varsa hiçbir şey uygulanmaz ve hatalar listelenir ("Hatalı örnek" bunu gösterir).
+- **İlerleme korunur:** kayıt yalnızca kimliklerden oluştuğu için açılan deliller, sorulan sorular, bulunan çıkarımlar ve final raporu aynen kalır. Kaldırılan öğelere ait kimlikler `reconcile` ile ayıklanır ve kaç kaydın ayıklandığı söylenir. Pencere ne eklendiğini, güncellendiğini ve korunduğunu özetler; başlıkta sürüm rozeti (v2) görünür.
+- Güncel vaka tarayıcıda saklanır, sayfa yenilense de oyun güncel veriyle kaldığı yerden sürer. "Orijinal vakaya dön" ile v1'e dönülebilir.
+- Kriz katmanları (Kriz 1, W-K4) güncellenmiş temel vakanın üstüne yeniden uygulanır; birbirlerini bozmazlar.
+- Bayrak: `wk8JsonUpdate`.
+
 ## Risk Yönetimi
 
 - **Feature flag'ler (`src/config/flags.ts`):** Her kriz kendi bayrağının arkasında. Bayrak kapalıyken kriz kodu çalışmaz ve temel vaka aynen oynanır. Bayraklar Ayarlar'dan veya URL'den (`?flags=`, `?noflags=`, `?ai=`) açılıp kapatılabildiği için canlı ortamda bir kriz sorun çıkarırsa yeniden deploy etmeden kapatılabilir.
 - **Katmanlı veri:** Kriz değişiklikleri temel vaka dosyasını değiştirmez; `applyCrisisN(base, …)` saf fonksiyonlarıyla üst katman olarak uygulanır. Ana akış tek bir değişmeyen kaynağa dayanır.
 - **Kimlik tabanlı kayıt + `reconcile`:** Vaka verisi değişince kayıtta artık var olmayan kimlikler ayıklanır, gerisi korunur. Veri kaybı olmaz.
 - **AI yedeği:** Gemini her durumda opsiyoneldir. Anahtar yokluğu, ağ hatası, zaman aşımı veya gerçek korumasının reddi statik cevaba düşer. "AI kapalı" düğmesi her zaman görünür.
+- **Doğrulanmış veri girişi (W-K8):** Dışarıdan gelen vaka verisi tam doğrulamadan geçmeden oyuna girmez; hatalı veri canlı oyunu bozamaz.
 - **Git akışı:** `main` her zaman deploy edilebilir durumda tutulur. Her kriz için ayrı commit/branch açılır; build ve uçtan uca Playwright senaryosu (tam çözüm + kriz akışı + bayrak kapalı akış) geçtikten sonra `main`'e alınıp deploy edilir. Sorun olursa Firebase Hosting'de önceki sürüme tek tıkla dönülebilir.

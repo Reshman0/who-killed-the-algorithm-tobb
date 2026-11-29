@@ -24,6 +24,7 @@ const camera: Evidence = {
   category: 'screenshot',
   timestamp: '2026-11-24T08:40',
   source: 'CAM-03 · Sunucu odası koridoru (DVR)',
+  origin: 'cctv',
   content:
     'Kare 08:40:12 — Okan Demir, dizüstü bilgisayarıyla sunucu odası kapısında, kartını okutuyor.\n' +
     'Kare 08:44:55 — Okan odadan çıkıyor.\n[Görüntü zaman damgası: 24.11.2026 08:40]',
@@ -38,6 +39,7 @@ const dvrReport: Evidence = {
   category: 'document',
   timestamp: '2026-11-24T11:30',
   source: 'IT destek · bilet #4471',
+  origin: 'it-support',
   content:
     'CAM-03 DVR cihazı 22 Kas elektrik kesintisinden beri NTP\'ye bağlanamıyor.\n' +
     'Ölçülen sapma: +1 gün (cihaz 24.11 gösterirken gerçek tarih 23.11).\n' +

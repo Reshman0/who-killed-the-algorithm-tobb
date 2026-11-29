@@ -1,0 +1,15 @@
+{
+  "schema": "wkta-case-update/1",
+  "caseId": "case-001",
+  "version": 3,
+  "notes": "Hatalı örnek: doğrulama sistemini göstermek için var olmayan delile referans veriyor.",
+  "upsert": {
+    "evidence": [
+      { "id": "e99", "title": "Bozuk delil", "category": "fax", "timestamp": "dün sabah", "content": "", "tags": [] }
+    ],
+    "deductions": [
+      { "id": "d99", "evidenceIds": ["e99", "e404"], "kind": "link", "title": "Kırık bağlantı", "finding": "Bu çıkarım var olmayan bir delile dayanıyor." }
+    ]
+  },
+  "remove": { "evidence": ["e5"] }
+}

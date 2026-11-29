@@ -60,6 +60,7 @@ export const case001: Case = {
   evidence: [
     {
       id: 'e1',
+      origin: 'audit-log',
       title: 'Yapılandırma Değişiklik Logu',
       category: 'log',
       timestamp: '2026-11-24T08:42',
@@ -73,6 +74,7 @@ export const case001: Case = {
     },
     {
       id: 'e2',
+      origin: 'monitoring',
       title: 'İzleme Alarmı',
       category: 'log',
       timestamp: '2026-11-24T09:00',
@@ -84,6 +86,7 @@ export const case001: Case = {
     },
     {
       id: 'e3',
+      origin: 'cicd',
       title: 'Deploy Kaydı v4.2.0',
       category: 'log',
       timestamp: '2026-11-24T08:30',
@@ -95,6 +98,7 @@ export const case001: Case = {
     },
     {
       id: 'e4',
+      origin: 'badge',
       title: 'Kartlı Giriş Kayıtları',
       category: 'log',
       timestamp: '2026-11-24T08:51',
@@ -106,6 +110,7 @@ export const case001: Case = {
     },
     {
       id: 'e5',
+      origin: 'it-inventory',
       title: 'IP / Cihaz Atama Tablosu',
       category: 'document',
       timestamp: '2026-11-24T08:00',
@@ -118,6 +123,7 @@ export const case001: Case = {
     },
     {
       id: 'e6',
+      origin: 'meeting-notes',
       title: 'Toplantı Notu: A/B Testi',
       category: 'meeting',
       timestamp: '2026-11-19T14:00',
@@ -130,6 +136,7 @@ export const case001: Case = {
     },
     {
       id: 'e7',
+      origin: 'elif',
       title: 'Slack Mesajı #veri-ekibi',
       category: 'message',
       timestamp: '2026-11-24T08:39',
@@ -140,6 +147,7 @@ export const case001: Case = {
     },
     {
       id: 'e8',
+      origin: 'elif-device',
       title: 'Terminal Ekran Görüntüsü',
       category: 'screenshot',
       timestamp: '2026-11-24T08:41',
@@ -152,6 +160,7 @@ export const case001: Case = {
     },
     {
       id: 'e9',
+      origin: 'selin',
       title: 'E-posta: "Ne olursa olsun"',
       category: 'email',
       timestamp: '2026-11-24T07:50',
@@ -162,6 +171,7 @@ export const case001: Case = {
     },
     {
       id: 'e10',
+      origin: 'okan',
       title: 'E-posta: Token Hatırlatma',
       category: 'email',
       timestamp: '2026-11-21T17:58',
@@ -173,6 +183,7 @@ export const case001: Case = {
     },
     {
       id: 'e11',
+      origin: 'vpn',
       title: 'VPN Oturum Kaydı',
       category: 'log',
       timestamp: '2026-11-24T08:52',
@@ -184,6 +195,7 @@ export const case001: Case = {
     },
     {
       id: 'e12',
+      origin: 'elif',
       status: 'suspicious',
       statusNote: 'Tek taraflı ifade; bağımsız bir kayıtla doğrulanmadı.',
       title: 'İfade: Elif "Prod\'a dokunmadım"',
@@ -197,6 +209,7 @@ export const case001: Case = {
     },
     {
       id: 'e13',
+      origin: 'selin',
       status: 'suspicious',
       statusNote: 'Tek taraflı ifade; bağımsız bir kayıtla doğrulanmadı.',
       title: 'İfade: Selin\'in Toplantı Odası',
@@ -279,6 +292,12 @@ export const case001: Case = {
       title: '3.5 ağırlığı öneri çöküşünü açıklıyor',
       finding: 'ctr_weight 0.35 → 3.5 (10 kat) olunca en çok tıklanan üç ürün tüm skorları domine etti; 09:00 önbellek yenilemesiyle herkes aynı top-3\'ü gördü.',
     },
+    {
+      id: 'd15', evidenceIds: ['e13', 'e5'], kind: 'link',
+      title: 'Selin\'in cihazı ağda bile yok',
+      finding: 'IT envanterinde Selin\'e atanmış bir cihaz yok; 08:42 değişikliğinin geldiği 10.0.4.23 Elif\'in dizüstü. Selin\'in "erişimim yok" ifadesi bağımsız bir kayıtla doğrulanıyor.',
+      clears: ['selin'],
+    },
   ],
   timeline: [
     { time: '19 Kas 14:00', label: 'Toplantıda ops-admin token\'ı Elif\'le geçici paylaşılır', evidenceId: 'e6' },
@@ -300,6 +319,21 @@ export const case001: Case = {
     { id: 'misauth-accident', label: 'Yanlış yetkilendirme + kazara üretim değişikliği', description: 'İptal edilmeyen paylaşılmış admin token\'ı ile, staging sanılarak üretimde değişiklik yapıldı.' },
     { id: 'external', label: 'Dış saldırı', description: 'Şirket dışından biri sisteme sızdı.' },
   ],
+  origins: {
+    'audit-log': 'prod-reco audit sistemi',
+    monitoring: 'Grafana izleme sistemi',
+    cicd: 'CI/CD pipeline',
+    badge: 'Bina kartlı giriş sistemi',
+    'it-inventory': 'IT envanteri (DHCP)',
+    'meeting-notes': 'Confluence toplantı tutanağı',
+    elif: 'Elif Şahin\'in kendi beyanı',
+    'elif-device': 'Elif\'in cihazındaki ekran kaydı',
+    selin: 'Selin Aydın\'ın kendi beyanı',
+    okan: 'Okan Demir\'in yazışması',
+    vpn: 'VPN ağ geçidi',
+    cctv: 'CAM-03 kamera kaydedici',
+    'it-support': 'IT destek ekibi',
+  },
   truth: {
     causeId: 'misauth-accident',
     responsibleId: 'elif',
