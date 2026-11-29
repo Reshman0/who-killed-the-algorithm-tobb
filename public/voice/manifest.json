@@ -1,0 +1,60 @@
+{
+  "voice": "Algenib",
+  "engine": "Gemini TTS",
+  "models": {
+    "1-8": "gemini-3.1-flash-tts-preview",
+    "9-10": "gemini-3.8-flash-lite-tts"
+  },
+  "files": [
+    {
+      "scene": 1,
+      "file": "scene-1.mp3",
+      "sec": 15.8
+    },
+    {
+      "scene": 2,
+      "file": "scene-2.mp3",
+      "sec": 13.3
+    },
+    {
+      "scene": 3,
+      "file": "scene-3.mp3",
+      "sec": 15.3
+    },
+    {
+      "scene": 4,
+      "file": "scene-4.mp3",
+      "sec": 20.4
+    },
+    {
+      "scene": 5,
+      "file": "scene-5.mp3",
+      "sec": 11.7
+    },
+    {
+      "scene": 6,
+      "file": "scene-6.mp3",
+      "sec": 13.6
+    },
+    {
+      "scene": 7,
+      "file": "scene-7.mp3",
+      "sec": 11.1
+    },
+    {
+      "scene": 8,
+      "file": "scene-8.mp3",
+      "sec": 15.1
+    },
+    {
+      "scene": 9,
+      "file": "scene-9.mp3",
+      "sec": 10
+    },
+    {
+      "scene": 10,
+      "file": "scene-10.mp3",
+      "sec": 4.1
+    }
+  ]
+}

@@ -12,6 +12,8 @@ export interface DirectorControls {
 
 type Phase = 'idle' | 'ready' | 'countdown' | 'playing' | 'done';
 
+interface VoiceManifest { voice: string; engine: string; files: { scene: number; file: string; sec: number }[] }
+
 const pickVoice = () => {
   const vs = window.speechSynthesis?.getVoices() ?? [];
   return vs.find((v) => v.lang?.toLowerCase().startsWith('tr') && /google/i.test(v.name))
@@ -31,6 +33,8 @@ export function Director({ api, controls }: { api: GameApi; controls: DirectorCo
   const pausedRef = useRef(false);
   const startAt = useRef(0);
   const pausedMs = useRef(0);
+  const [manifest, setManifest] = useState<VoiceManifest | null>(null);
+  const audioRef = useRef<HTMLAudioElement | null>(null);
   const apiRef = useRef(api);
   apiRef.current = api;
 
@@ -40,6 +44,14 @@ export function Director({ api, controls }: { api: GameApi; controls: DirectorCo
     window.speechSynthesis?.addEventListener?.('voiceschanged', upd);
     return () => window.speechSynthesis?.removeEventListener?.('voiceschanged', upd);
   }, []);
+
+  // hazır seslendirme (Gemini TTS ile önceden üretilmiş, public/voice); yoksa tarayıcı TTS
+  useEffect(() => {
+    if (!api.flags.directorMode) return;
+    fetch('/voice/manifest.json').then((r) => (r.ok ? r.json() : null)).then((m) => {
+      if (m?.files?.length) { setManifest(m); m.files.forEach((f: { file: string }) => { const a = new Audio(); a.preload = 'auto'; a.src = `/voice/${f.file}`; }); }
+    }).catch(() => {});
+  }, [api.flags.directorMode]);
 
   // klavye
   useEffect(() => {
@@ -51,7 +63,7 @@ export function Director({ api, controls }: { api: GameApi; controls: DirectorCo
       if (e.key === 'Escape') { e.preventDefault(); stop(); }
       if (phase === 'ready' && e.key === 'Enter') { e.preventDefault(); begin(); }
       if (phase === 'playing' && e.key === ' ') { e.preventDefault(); togglePause(); }
-      if (phase === 'playing' && e.key === 'ArrowRight') { e.preventDefault(); skip.current = true; window.speechSynthesis?.cancel(); }
+      if (phase === 'playing' && e.key === 'ArrowRight') { e.preventDefault(); skip.current = true; window.speechSynthesis?.cancel(); audioRef.current?.pause(); }
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
@@ -67,6 +79,7 @@ export function Director({ api, controls }: { api: GameApi; controls: DirectorCo
   const stop = useCallback(() => {
     abort.current = true;
     window.speechSynthesis?.cancel();
+    audioRef.current?.pause(); audioRef.current = null;
     document.querySelectorAll('.director-focus').forEach((el) => el.classList.remove('director-focus'));
     setPhase('idle'); setPaused(false); pausedRef.current = false;
   }, []);
@@ -74,8 +87,8 @@ export function Director({ api, controls }: { api: GameApi; controls: DirectorCo
   const togglePause = () => {
     pausedRef.current = !pausedRef.current;
     setPaused(pausedRef.current);
-    if (pausedRef.current) { window.speechSynthesis?.pause(); pauseStart.current = Date.now(); }
-    else { window.speechSynthesis?.resume(); pausedMs.current += Date.now() - pauseStart.current; }
+    if (pausedRef.current) { window.speechSynthesis?.pause(); audioRef.current?.pause(); pauseStart.current = Date.now(); }
+    else { window.speechSynthesis?.resume(); audioRef.current?.play().catch(() => {}); pausedMs.current += Date.now() - pauseStart.current; }
   };
   const pauseStart = useRef(0);
 
@@ -94,8 +107,21 @@ export function Director({ api, controls }: { api: GameApi; controls: DirectorCo
     skipped: () => skip.current,
   };
 
-  const speak = (text: string) => new Promise<void>((resolve) => {
+  const playFile = (src: string, sec: number) => new Promise<void>((resolve) => {
+    const a = new Audio(src);
+    audioRef.current = a;
+    let done = false;
+    const fin = () => { if (!done) { done = true; if (audioRef.current === a) audioRef.current = null; resolve(); } };
+    a.onended = fin; a.onerror = fin; a.onpause = () => { if (skip.current || abort.current) fin(); };
+    a.play().catch(fin);
+    // emniyet: duraklatma süresi hariç
+    (async () => { await ctx.wait(sec * 1000 + 3000).catch(() => {}); fin(); })();
+  });
+
+  const speak = (text: string, sceneNo: number) => new Promise<void>((resolve) => {
     const est = Math.max(2500, text.length * 68); // TTS yoksa altyazı süresi
+    const rec = !muted && manifest?.files.find((f) => f.scene === sceneNo);
+    if (rec) { playFile(`/voice/${rec.file}`, rec.sec).then(resolve, resolve); return; }
     const synth = window.speechSynthesis;
     if (!synth || muted) { ctx.wait(est).then(resolve, resolve); return; }
     const u = new SpeechSynthesisUtterance(text);
@@ -122,7 +148,7 @@ export function Director({ api, controls }: { api: GameApi; controls: DirectorCo
         skip.current = false;
         setScene(i);
         const sc = SCENES[i];
-        await Promise.all([speak(sc.narration), sc.run(ctx).catch((e) => { if ((e as Error).message === 'abort') throw e; console.warn('Sahne', sc.title, e); })]);
+        await Promise.all([speak(sc.narration, i + 1), sc.run(ctx).catch((e) => { if ((e as Error).message === 'abort') throw e; console.warn('Sahne', sc.title, e); })]);
         await ctx.wait(sc.hold ?? 400);
       }
       setPhase('done');
@@ -145,10 +171,10 @@ export function Director({ api, controls }: { api: GameApi; controls: DirectorCo
           <h2>Demo videosu otomatik oynatılacak</h2>
           <ol>
             <li>Ekran kaydını <strong>sistem sesiyle birlikte</strong> başlat (Windows: Win+G ya da OBS).</li>
-            <li><strong>Enter</strong>'a bas: ilerleme sıfırlanır, 3-2-1 sayılır, {SCENES.length} sahne yaklaşık 3 dakikada oynar.</li>
+            <li><strong>Enter</strong>'a bas: ilerleme sıfırlanır, 3-2-1 sayılır, {SCENES.length} sahne yaklaşık 2,5 dakikada oynar.</li>
             <li>Kısayollar: <kbd>Boşluk</kbd> duraklat · <kbd>→</kbd> sonraki sahne · <kbd>Esc</kbd> çık.</li>
           </ol>
-          <p className="muted small">Seslendirme: {voiceName ? `${voiceName} (tarayıcı TTS)` : 'Türkçe ses bulunamadı; yalnızca altyazı gösterilir. Chrome veya Edge önerilir.'}</p>
+          <p className="muted small">Seslendirme: {manifest ? `${manifest.engine} · ${manifest.voice} (hazır dedektif sesi)` : voiceName ? `${voiceName} (tarayıcı TTS)` : 'Türkçe ses bulunamadı; yalnızca altyazı gösterilir. Chrome veya Edge önerilir.'}</p>
           <label className="flag"><input type="checkbox" checked={muted} onChange={() => setMuted(!muted)} /> Seslendirme kapalı (yalnızca altyazı)</label>
           <div className="row gap">
             <button className="primary" onClick={begin}>▶ Başlat (Enter)</button>

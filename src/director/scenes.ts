@@ -92,7 +92,7 @@ const scrollTop = () => window.scrollTo({ top: 0, behavior: 'smooth' });
 export const SCENES: Scene[] = [
   {
     title: '1 · Vaka',
-    narration: 'Lansman sabahı, saat dokuzda öneri algoritması çöktü. Yapılandırma dosyası sekiz kırk ikide değiştirilmiş ve ofiste dört şüpheli var. Görevimiz: delilleri ilişkilendirmek, çelişkiyi yakalamak ve kanıtla çözmek.',
+    narration: 'Lansman sabahı. Saat dokuzda öneri algoritması öldü. Yapılandırma sekiz kırk ikide değiştirilmiş. Odada dört şüpheli var. Tahmin yok, sadece kanıt.',
     run: async (c) => {
       await tab(c, 'Vaka');
       await show(c, '.hero-times', undefined, 2500);
@@ -102,7 +102,7 @@ export const SCENES: Scene[] = [
   },
   {
     title: '2 · Delil Arşivi ve Kanıt Kasası',
-    narration: 'Kriz iki gereği bazı dijital deliller süre dolunca geçerliliğini yitiriyor; Slack mesajını hemen kanıt kasasına alıyoruz. Delil arşivinde e-postalar, sistem logları, toplantı notları ve ekran görüntüleri var; kategoriye ve etikete göre filtreleniyor.',
+    narration: 'Bazı dijital deliller zamanla buharlaşır. Slack mesajını hemen kasaya alıyorum. Arşivde e-postalar, loglar ve toplantı notları var; hepsi filtrelenebilir.',
     run: async (c) => {
       await tab(c, 'Arşiv');
       await clickIn(c, '.evidence', 'Slack Mesajı', 'Kasaya al', 900);
@@ -117,7 +117,7 @@ export const SCENES: Scene[] = [
   },
   {
     title: '3 · Sorgu Odası',
-    narration: 'Sorgu odasında şüphelilere hazır sorular soruyoruz ve cevaplar kilitli delilleri açıyor. Yapay zekâ kapalıyken tüm cevaplar sabit vaka dosyasından gelir; Gemini açıkken yalnızca üslup ekler, yeni kanıt üretemez.',
+    narration: 'Sorgu odası. Her cevap kilitli bir delili açıyor. Yapay zekâ kapalıyken her söz sabit vaka dosyasından gelir; Gemini açıkken yalnızca üslup katar, kanıt uyduramaz.',
     run: async (c) => {
       await tab(c, 'Sorgu');
       await ask(c, 'Deniz', 'kime ait');
@@ -132,7 +132,7 @@ export const SCENES: Scene[] = [
   },
   {
     title: '4 · İlişki Panosu · W-K4',
-    narration: 'Panoda iki delili birleştiriyoruz. Değişiklik Okan\'ın hesabıyla yapılmış ama Okan binaya sekiz elli birde girmiş: çelişki. Kaynak IP ise Elif\'in dizüstü. Bonus görev W-K4: Slack mesajı ile Elif\'in ifadesi aynı kaynaktan geliyor; sistem bunun bağımsız doğrulama olmadığını uyarıyor.',
+    narration: 'Panoda iki delili yan yana koyuyorum. Değişiklik Okan\'ın hesabından yapılmış, ama Okan binaya sekiz elli birde girmiş. Çelişki. IP ise Elif\'in dizüstüne çıkıyor. Ve dikkat: aynı kaynaktan gelen iki delil birbirini doğrulamaz.',
     run: async (c) => {
       await tab(c, 'Pano');
       await combine(c, 'Yapılandırma Değişiklik', 'Kartlı Giriş');
@@ -143,7 +143,7 @@ export const SCENES: Scene[] = [
   },
   {
     title: '5 · Kriz 1 · Yanlış Zaman Damgası',
-    narration: 'Kriz bir: Okan\'ı sunucu odasında gösteren kamera kaydının zaman damgası bir gün kaymış. Delil geçersiz sayılıyor ve ona dayanan çıkarımlar otomatik olarak uyarı alıyor.',
+    narration: 'Birinci kriz. Okan\'ı sunucu odasında gösteren kaydın tarihi bir gün kaymış. Delil geçersiz; ona yaslanan her çıkarım uyarı alıyor.',
     run: async (c) => {
       await settings(c, 'Kriz 1');
       await waitFor(c, '.crisis-modal');
@@ -155,7 +155,7 @@ export const SCENES: Scene[] = [
   },
   {
     title: '6 · Kriz 2 · Geçerlilik Süresi',
-    narration: 'Kriz iki: süresi dolan deliller silinmiyor; arşivleniyor ve kanıt sayılmıyor. Kasadaki deliller geçerli kalıyor. Süre, jüri testi için bir dakikaya kadar ayarlanabiliyor.',
+    narration: 'İkinci kriz. Süresi dolan deliller silinmez; arşive kalkar ve kanıt sayılmaz. Kasadakiler geçerli kalır. Süre, jüri için bir dakikaya inebilir.',
     run: async (c) => {
       await tab(c, 'Arşiv');
       await show(c, '.vault', undefined, 1800);
@@ -168,7 +168,7 @@ export const SCENES: Scene[] = [
   },
   {
     title: '7 · Kriz 3 · Tanık Geri Çekilme',
-    narration: 'Kriz üç: Selin önceki ifadesini geri çekiyor. Selin için yeni bir sorgu dalı açılıyor ve eski ifadeye dayanan bağlantılar otomatik olarak şüpheli işaretleniyor.',
+    narration: 'Üçüncü kriz. Selin ifadesini geri çekiyor. Yeni bir sorgu dalı açılıyor; eski ifadeye dayanan bağlantılar şüpheli işaretleniyor.',
     run: async (c) => {
       await settings(c, 'Kriz 3');
       await waitFor(c, '.crisis-modal.c3');
@@ -182,7 +182,7 @@ export const SCENES: Scene[] = [
   },
   {
     title: '8 · W-K8 · Oyun Ortasında JSON',
-    narration: 'Bonus görev W-K8: oyunun ortasında yeni vaka verisini JSON olarak yüklüyoruz. Yeni delil ve sorular geliyor, ilerleme korunuyor. Hatalı dosya ise doğrulamada reddediliyor ve oyunu bozmuyor.',
+    narration: 'Soruşturma sürerken yeni vaka verisi JSON olarak geliyor. Yeni deliller ekleniyor, ilerleme korunuyor. Bozuk dosya ise kapıda geri çevriliyor.',
     run: async (c) => {
       await tab(c, 'Arşiv');
       await click(c, 'button', '📥 Yeni vaka verisi', 700);
@@ -195,7 +195,7 @@ export const SCENES: Scene[] = [
   },
   {
     title: '9 · Final Raporu',
-    narration: 'Final raporunda nedeni, değişikliği yapan kişiyi, kanıtları ve güven düzeyini seçiyoruz. Puan kanıtlara dayanıyor; kanıtsız tahmin tam puan alamaz. Her kriz için gerekçeli bir açıklama sunuluyor.',
+    narration: 'Final raporu. Neden, kişi, kanıtlar ve güven düzeyi. Kanıtsız tahmin tam puan alamaz. Her kriz, gerekçesiyle açıklanıyor.',
     run: async (c) => {
       await tab(c, 'Rapor');
       await click(c, '.option', 'Yanlış yetkilendirme', 400);
@@ -210,7 +210,7 @@ export const SCENES: Scene[] = [
   },
   {
     title: '10 · Kapanış',
-    narration: 'Kod, README ve tüm kriz çözümleri GitHub\'da. Algoritmayı kim öldürdü? Artık kanıtlarıyla biliyoruz.',
+    narration: 'Algoritmayı kim öldürdü? Artık biliyoruz. Kanıtlarıyla.',
     run: async (c) => {
       scrollTop();
       await c.wait(1500);
