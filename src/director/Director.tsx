@@ -1,6 +1,24 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { GameApi } from '../App';
 import { SCENES, type Ctx } from './scenes';
+import { fxClear } from './fx';
+
+// altyazıyı seslendirme süresine yayarak daktilo gibi yazar; duraklatınca durur
+function Typed({ text, durMs, paused }: { text: string; durMs: number; paused: boolean }) {
+  const [n, setN] = useState(0);
+  const t = useRef(0);
+  const pausedRef = useRef(paused);
+  pausedRef.current = paused;
+  useEffect(() => {
+    const id = setInterval(() => {
+      if (pausedRef.current) return;
+      t.current += 40;
+      setN(Math.min(text.length, Math.ceil((t.current / Math.max(1500, durMs * 0.92)) * text.length)));
+    }, 40);
+    return () => clearInterval(id);
+  }, [text, durMs]);
+  return <>{text.slice(0, n)}<span className="director-caret">{n < text.length ? '▌' : ''}</span><span className="director-ghost">{text.slice(n)}</span></>;
+}
 
 // ÇEKİM MODU (bayrak: flags.directorMode)
 // Klavyede "R" → çekim ekranı açılır; Enter → 3-2-1 sonra sahneler otomatik oynar, Türkçe seslendirme ve altyazıyla.
@@ -80,6 +98,7 @@ export function Director({ api, controls }: { api: GameApi; controls: DirectorCo
     abort.current = true;
     window.speechSynthesis?.cancel();
     audioRef.current?.pause(); audioRef.current = null;
+    fxClear();
     document.querySelectorAll('.director-focus').forEach((el) => el.classList.remove('director-focus'));
     setPhase('idle'); setPaused(false); pausedRef.current = false;
   }, []);
@@ -151,6 +170,7 @@ export function Director({ api, controls }: { api: GameApi; controls: DirectorCo
         await Promise.all([speak(sc.narration, i + 1), sc.run(ctx).catch((e) => { if ((e as Error).message === 'abort') throw e; console.warn('Sahne', sc.title, e); })]);
         await ctx.wait(sc.hold ?? 400);
       }
+      fxClear();
       setPhase('done');
     } catch { /* durduruldu */ }
   };
@@ -184,23 +204,32 @@ export function Director({ api, controls }: { api: GameApi; controls: DirectorCo
       </div>
     );
   }
-  if (phase === 'countdown') return <div className="director-overlay"><div className="director-count">{count}</div></div>;
+  if (phase === 'countdown') return <div className="director-overlay leader"><div className="director-leader"><div className="sweep" key={count} /><div className="director-count" key={`n${count}`}>{count}</div></div></div>;
+  const rec = manifest?.files.find((f) => f.scene === scene + 1);
+  const durMs = !muted && rec ? rec.sec * 1000 : Math.max(2500, sc.narration.length * 68);
 
   return (
     <>
+      {phase === 'playing' && <div className="director-vignette" aria-hidden="true" />}
       {phase === 'playing' && (
-        <div className="director-caption">
+        <div className="director-slate" key={`slate${scene}`} aria-hidden="true">
+          <span className="no">{String(scene + 1).padStart(2, '0')}</span>
+          <span className="tt">{sc.title.replace(/^\d+\s*·\s*/, '')}</span>
+        </div>
+      )}
+      {phase === 'playing' && (
+        <div className="director-caption" key={`cap${scene}`}>
           <div className="director-title">
             <span>{sc.title}</span>
             <span className="director-hud"><span className="rec">● REC</span> {mmss(elapsed)} / 3:00 · {Math.min(scene + 1, SCENES.length)}/{SCENES.length}{paused && ' · DURAKLATILDI'}</span>
           </div>
-          <div className="director-text">{sc.narration}</div>
+          <div className="director-text" key={scene}><Typed text={sc.narration} durMs={durMs} paused={paused} /></div>
         </div>
       )}
       {phase === 'done' && (
         <div className="director-overlay end">
           <div className="director-card card center">
-            <div className="crisis-tag">VAKA KAPANDI</div>
+            <div className="director-stamp">VAKA KAPANDI</div>
             <h2>Who Killed the Algorithm?</h2>
             <p>who-killed-the-algorithm-tobb.web.app</p>
             <p className="muted small">GDG on Campus TOBB ETÜ · Build with AI Hackathon</p>

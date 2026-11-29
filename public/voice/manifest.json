@@ -1,10 +1,7 @@
 {
   "voice": "Algenib",
   "engine": "Gemini TTS",
-  "models": {
-    "1-8": "gemini-3.1-flash-tts-preview",
-    "9-10": "gemini-3.8-flash-lite-tts"
-  },
+  "model": "gemini-3.1-flash-tts-preview",
   "files": [
     {
       "scene": 1,
@@ -49,12 +46,12 @@
     {
       "scene": 9,
       "file": "scene-9.mp3",
-      "sec": 10
+      "sec": 15.7
     },
     {
       "scene": 10,
       "file": "scene-10.mp3",
-      "sec": 4.1
+      "sec": 5.4
     }
   ]
 }

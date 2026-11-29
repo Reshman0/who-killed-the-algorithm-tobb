@@ -1,4 +1,5 @@
 import type { GameApi } from '../App';
+import { cursorTo, ripple, spotOn } from './fx';
 
 // Çekim modu sahneleri: her sahne seslendirme metni + gerçek arayüzde tıklamalar.
 // Tıklamalar gerçek DOM düğmelerine yapılır; kullanıcı ne görüyorsa video da onu gösterir.
@@ -31,6 +32,8 @@ async function waitFor(c: Ctx, selector: string, text?: string, timeout = 4000) 
 async function focus(c: Ctx, el: HTMLElement, ms = 500) {
   el.scrollIntoView({ block: 'center', behavior: 'smooth' });
   el.classList.add('director-focus');
+  spotOn(el, ms + 900);
+  setTimeout(() => cursorTo(el), 120); // kaydırma başladıktan sonra imleç süzülür
   await c.wait(ms);
   el.classList.remove('director-focus');
 }
@@ -40,7 +43,8 @@ async function click(c: Ctx, selector: string, text?: string, pause = STEP) {
   await c.gate();
   const el = await waitFor(c, selector, text);
   if (!el) { console.warn('[çekim] bulunamadı:', selector, text); return; }
-  await focus(c, el, 420);
+  await focus(c, el, 480);
+  cursorTo(el); ripple(el);
   el.click();
   await c.wait(pause);
 }
@@ -58,7 +62,8 @@ async function clickIn(c: Ctx, card: string, cardText: string, button: string, p
   const box = await waitFor(c, card, cardText);
   const el = box && Array.from(box.querySelectorAll<HTMLElement>('button')).find((b) => b.textContent?.includes(button));
   if (!el) { console.warn('[çekim] bulunamadı:', card, cardText, button); return; }
-  await focus(c, el, 420);
+  await focus(c, el, 480);
+  cursorTo(el); ripple(el);
   el.click();
   await c.wait(pause);
 }

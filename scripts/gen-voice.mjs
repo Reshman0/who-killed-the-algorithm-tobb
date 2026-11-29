@@ -28,7 +28,9 @@ async function tts(text) {
         method: 'POST',
         headers: { 'content-type': 'application/json', 'x-goog-api-key': KEY },
         body: JSON.stringify({
-          contents: [{ parts: [{ text: `${STYLE}\n\n${text}` }] }],
+          // TTS_STYLE_MODE=system: stil komutu metne değil systemInstruction'a gider (bazı modeller metindeki komutu sesli okuyor)
+          ...(process.env.TTS_STYLE_MODE === 'system' && STYLE ? { systemInstruction: { parts: [{ text: STYLE }] } } : {}),
+          contents: [{ parts: [{ text: process.env.TTS_STYLE_MODE === 'system' || !STYLE ? text : `${STYLE}\n\n${text}` }] }],
           generationConfig: { responseModalities: ['AUDIO'], speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: VOICE } } } },
         }),
       });
