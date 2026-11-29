@@ -3,6 +3,8 @@ import type { GameApi } from '../App';
 import { availableEvidence } from '../engine/state';
 import { evaluate } from '../engine/evaluate';
 import { CATEGORY, StatusBadge } from './common';
+import { ExpiryChip } from './Vault';
+import { isVoid } from '../engine/types';
 import { independence, originLabel, sameSourceGroups } from '../crisis/wk4';
 
 export function Report({ api }: { api: GameApi }) {
@@ -59,6 +61,14 @@ export function Report({ api }: { api: GameApi }) {
             </ul>
           </div>
         )}
+        {r.crisis2 && (
+          <div className="card crisis-card">
+            <h3>⏳ {r.crisis2.title}</h3>
+            <ul className="feedback">
+              {r.crisis2.lines.map((f, i) => <li key={i} className={f.tone}>{f.text}</li>)}
+            </ul>
+          </div>
+        )}
         {r.solved && (
           <div className="card truth">
             <h3>Gerçekte ne oldu?</h3>
@@ -104,7 +114,7 @@ export function Report({ api }: { api: GameApi }) {
           {ev.map((e) => (
             <label key={e.id} className={`option ${picked.includes(e.id) ? 'active' : ''}`}>
               <input type="checkbox" checked={picked.includes(e.id)} onChange={() => setPicked((s) => (s.includes(e.id) ? s.filter((x) => x !== e.id) : [...s, e.id]))} />
-              <span className="pick-label">{CATEGORY[e.category].icon} {e.title} <StatusBadge e={e} compact /></span>
+              <span className="pick-label">{CATEGORY[e.category].icon} {e.title} <StatusBadge e={e} compact /><ExpiryChip api={api} e={e} /></span>
             </label>
           ))}
         </div>
@@ -114,8 +124,8 @@ export function Report({ api }: { api: GameApi }) {
         <input type="range" min={0} max={100} step={5} value={conf} onChange={(e) => setConf(Number(e.target.value))} aria-label="Güven düzeyi" />
         <div className="row between muted"><small>Tahmin ediyorum</small><small>Eminim</small></div>
       </div>
-      {picked.some((id) => ev.find((e) => e.id === id)?.status === 'invalid') && (
-        <div className="card warn-box">✖ Seçtiğin delillerden biri GEÇERSİZ (yanlış zaman damgası). Kanıt sayılmayacak ve puan kaybettirecek.</div>
+      {picked.some((id) => isVoid(ev.find((e) => e.id === id)?.status)) && (
+        <div className="card warn-box">✖ Seçtiğin delillerden biri GEÇERSİZ ya da süresi dolmuş (arşivlendi). Kanıt sayılmayacak ve puan kaybettirecek.</div>
       )}
       {c.independenceCheck && picked.length > 0 && (
         <div className="card indep-box">

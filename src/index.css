@@ -234,3 +234,24 @@ input[type=range] { width: 100%; accent-color: var(--accent); }
 .diff { margin: .4rem 0; padding-left: 1.1rem; font-size: .88rem; line-height: 1.6; }
 .version-pill { font-size: .7rem; color: var(--blue); border: 1px solid var(--blue); border-radius: 6px; padding: 0 .3rem; margin-left: .3rem; }
 details summary { cursor: pointer; }
+.status-badge.archived { color: var(--muted); background: rgba(154,156,166,.18); }
+.evidence.archived { opacity: .7; border-style: dashed; }
+.pin.archived { background: #d9d6cf; opacity: .75; }
+
+/* Kriz 2: süre + kasa */
+.expiry { display: inline-flex; gap: .4rem; align-items: center; flex-wrap: wrap; }
+.chip-timer, .chip-vault, .chip-expired { font-size: .72rem; font-weight: 700; padding: .12rem .45rem; border-radius: 6px; font-family: ui-monospace, monospace; white-space: nowrap; }
+.chip-timer { color: var(--blue); background: rgba(106,167,255,.14); }
+.chip-timer.urgent { color: var(--red); background: rgba(239,107,91,.16); animation: pulse 1s infinite; }
+.chip-vault { color: var(--green); background: rgba(95,197,138,.14); }
+.chip-expired { color: var(--muted); background: rgba(154,156,166,.18); }
+@keyframes pulse { 50% { opacity: .55; } }
+.ev-expiry { margin: -.4rem 1rem .8rem 3.1rem; }
+.pin .chip-timer, .pin .chip-vault, .pin .chip-expired { font-size: .65rem; }
+.gap-sm { gap: .3rem; }
+.vault { border-color: rgba(106,167,255,.45); }
+.vault-slots { display: grid; grid-template-columns: repeat(3, 1fr); gap: .6rem; margin-top: .6rem; }
+.vault-slot { border: 1px dashed var(--line); border-radius: 10px; padding: .7rem; min-height: 70px; display: flex; flex-direction: column; gap: .4rem; font-size: .88rem; }
+.vault-slot.filled { border-style: solid; border-color: var(--green); background: rgba(95,197,138,.06); }
+.field select { width: 100%; background: var(--bg); color: var(--text); border: 1px solid var(--line); border-radius: 10px; padding: .55rem .7rem; font: inherit; }
+@media (max-width: 640px) { .vault-slots { grid-template-columns: 1fr; } .ev-expiry { margin-left: 1rem; } }

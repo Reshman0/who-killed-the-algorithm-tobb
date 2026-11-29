@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { case001 } from './data/case001';
 import type { Case } from './engine/types';
 import { loadProgress, newProgress, saveProgress, type Progress } from './engine/state';
@@ -13,16 +13,18 @@ import { Settings } from './components/Settings';
 import { Toasts, type Toast } from './components/Toasts';
 import { applyCrisis1, shouldRevealCrisis1 } from './crisis/crisis1';
 import { applyWK4 } from './crisis/wk4';
+import { EXPIRING, applyCrisis2, getTtlMinutes } from './crisis/crisis2';
 import { CrisisBanner, CrisisModal } from './components/Crisis1';
 import { CaseUpdate } from './components/CaseUpdate';
 import { applyCaseUpdate, loadCaseOverride, saveCaseOverride } from './engine/caseUpdate';
 import { reconcile } from './engine/state';
 
 // Kriz katmanları temel vaka dosyasının üstüne bayrakla uygulanır; temel veri hiç değiştirilmez.
-function buildCase(base: Case, flags: Flags, crisis1Revealed: boolean): Case {
+function buildCase(base: Case, flags: Flags, crisis1Revealed: boolean, c2?: { p: Progress; now: number; ttl: number }): Case {
   let x = base;
   if (flags.wk4SameSource) x = applyWK4(x);
   if (flags.crisis1) x = applyCrisis1(x, crisis1Revealed);
+  if (flags.crisis2 && c2) x = applyCrisis2(x, c2.p, c2.now, c2.ttl);
   return x;
 }
 
@@ -46,6 +48,8 @@ export interface GameApi {
   go: (t: Tab) => void;
   revealCrisis1: () => void;
   openCaseUpdate?: () => void;
+  now: number;
+  ttl: number;
 }
 
 export default function App() {
@@ -53,7 +57,15 @@ export default function App() {
   // W-K8: daha önce yüklenmiş bir vaka güncellemesi varsa onunla açılır
   const [base, setBase] = useState<Case>(() => (loadFlags().wk8JsonUpdate && loadCaseOverride(case001)) || case001);
   const [p, setP] = useState<Progress>(() => loadProgress(case001));
-  const c = useMemo<Case>(() => buildCase(base, flags, !!p.crisis1Revealed), [base, flags, p.crisis1Revealed]);
+  // Kriz 2: saniyelik saat ve ayarlanabilir geçerlilik süresi
+  const [now, setNow] = useState(() => Date.now());
+  const [ttl, setTtl] = useState(getTtlMinutes);
+  useEffect(() => {
+    if (!flags.crisis2) return;
+    const t = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(t);
+  }, [flags.crisis2]);
+  const c = useMemo<Case>(() => buildCase(base, flags, !!p.crisis1Revealed, { p, now, ttl }), [base, flags, p, now, ttl]);
   const [updateOpen, setUpdateOpen] = useState(false);
   const [tab, setTab] = useState<Tab>('case');
   const [settingsOpen, setSettingsOpen] = useState(false);
@@ -123,7 +135,22 @@ export default function App() {
   };
   const openCaseUpdate = useMemo(() => (flags.wk8JsonUpdate ? () => setUpdateOpen(true) : undefined), [flags.wk8JsonUpdate]);
 
-  const api: GameApi = useMemo(() => ({ c, p, flags, update, unlock, toast, go, revealCrisis1, openCaseUpdate }), [c, p, flags, update, unlock, toast, go, revealCrisis1, openCaseUpdate]);
+  const api: GameApi = useMemo(() => ({ c, p, flags, update, unlock, toast, go, revealCrisis1, openCaseUpdate, now, ttl }), [c, p, flags, update, unlock, toast, go, revealCrisis1, openCaseUpdate, now, ttl]);
+
+  // Kriz 2: süreli delil erişilebilir olduğu an sayacı başlar; süresi dolunca bildirim
+  useEffect(() => {
+    if (!flags.crisis2) return;
+    const start = c.evidence.filter((e) => e.id in EXPIRING && (!e.locked || p.unlocked.includes(e.id)) && p.evidenceClock?.[e.id] == null);
+    if (start.length) setP((prev) => ({ ...prev, evidenceClock: { ...prev.evidenceClock, ...Object.fromEntries(start.map((e) => [e.id, Date.now()])) } }));
+  }, [flags.crisis2, c, p.unlocked, p.evidenceClock]);
+  const archivedRef = useRef<Set<string> | null>(null);
+  useEffect(() => {
+    const cur = new Set(c.evidence.filter((e) => e.status === 'archived').map((e) => e.id));
+    if (archivedRef.current) {
+      for (const id of cur) if (!archivedRef.current.has(id)) toast(`⏳ Süresi doldu: "${c.evidence.find((e) => e.id === id)?.title}" arşivlendi.`, 'warn');
+    }
+    archivedRef.current = cur;
+  }, [c, toast]);
 
   const stats = {
     evidence: c.evidence.filter((e) => !e.locked || p.unlocked.includes(e.id)).length,
@@ -193,6 +220,8 @@ export default function App() {
       {settingsOpen && (
         <Settings
           flags={flags} setFlags={setFlags} onClose={() => setSettingsOpen(false)} onReset={reset}
+          ttl={flags.crisis2 ? ttl : undefined}
+          onTtl={setTtl}
           onCaseUpdate={openCaseUpdate && (() => { setSettingsOpen(false); setUpdateOpen(true); })}
           onCrisis1={flags.crisis1 && !p.crisis1Revealed ? () => { revealCrisis1(); setSettingsOpen(false); } : undefined}
         />

@@ -1,4 +1,4 @@
-import type { Case } from './types';
+import { isVoid, type Case } from './types';
 import { sameSourceGroups, independence, isSameSourceDeduction } from '../crisis/wk4';
 import { deductionInvalid, foundDeductions, strongFoundDeductions, type Progress, type SubmittedReport } from './state';
 
@@ -11,6 +11,7 @@ export interface Evaluation {
   feedback: Feedback[];
   solved: boolean;
   crisis?: { title: string; lines: Feedback[] };
+  crisis2?: { title: string; lines: Feedback[] };
 }
 
 // Kanıt olmadan doğru tahmin tam puan alamaz: puanın %65'i kanıt, çıkarım ve kalibrasyona bağlıdır.
@@ -33,7 +34,7 @@ export function evaluate(c: Case, p: Progress, r: SubmittedReport): Evaluation {
     : { tone: 'bad', text: `${resp?.name ?? 'Seçilen kişi'} 08:42 değişikliğini yapmış olamaz; kayıtlar başka birini gösteriyor.` });
 
   // Kriz 1: geçersiz deliller kanıt sayılmaz
-  const isInvalid = (id: string) => c.evidence.find((e) => e.id === id)?.status === 'invalid';
+  const isInvalid = (id: string) => isVoid(c.evidence.find((e) => e.id === id)?.status);
   const validPicked = r.evidenceIds.filter((id) => !isInvalid(id));
   const invalidPicked = r.evidenceIds.filter(isInvalid);
 
@@ -48,7 +49,7 @@ export function evaluate(c: Case, p: Progress, r: SubmittedReport): Evaluation {
   const penalty = Math.min(groupPts, misleading.length * 4 + invalidPicked.length * 5);
   if (invalidPicked.length) {
     const names = invalidPicked.map((id) => c.evidence.find((e) => e.id === id)?.title).join(', ');
-    fb.push({ tone: 'bad', text: `Geçersiz delil kanıt sayılmadı (${names}). Yanlış zaman damgalı bir kayda dayanmak raporu zayıflatır. −${invalidPicked.length * 5}` });
+    fb.push({ tone: 'bad', text: `Geçersiz ya da süresi dolmuş delil kanıt sayılmadı (${names}). Geçerliliğini yitirmiş bir kayda dayanmak raporu zayıflatır. −${invalidPicked.length * 5}` });
   }
   {
     const names = misleading.map((id) => c.evidence.find((e) => e.id === id)?.title).join(', ');
@@ -107,10 +108,26 @@ export function evaluate(c: Case, p: Progress, r: SubmittedReport): Evaluation {
     crisis = { title: 'Kriz Açıklaması · Yanlış Zaman Damgası', lines };
   }
 
+  // Kriz 2: süresi dolan deliller ve kanıt kasası
+  let crisis2: Evaluation['crisis'];
+  if (c.evidence.some((e) => e.ttl)) {
+    const lines: Feedback[] = [];
+    const archived = c.evidence.filter((e) => e.status === 'archived');
+    const vaulted = c.evidence.filter((e) => e.ttl && p.vault?.includes(e.id));
+    lines.push(vaulted.length
+      ? { tone: 'good', text: `Kasaya aldığın ${vaulted.length} delil geçerli kaldı: ${vaulted.map((e) => e.title).join(', ')}.` }
+      : { tone: 'warn', text: 'Kanıt kasasına hiç delil almadın.' });
+    if (archived.length) lines.push({ tone: 'warn', text: `Süresi dolup arşivlenen ${archived.length} delil kanıt sayılmadı: ${archived.map((e) => e.title).join(', ')}.` });
+    const usedArchived = r.evidenceIds.filter((id) => c.evidence.find((e) => e.id === id)?.status === 'archived');
+    if (usedArchived.length) lines.push({ tone: 'bad', text: 'Raporun süresi dolmuş delillere dayanıyor; bunların yerine süresiz kayıtları (kart kaydı, IP tablosu, toplantı notu, ifadeler) kullanabilirdin.' });
+    lines.push({ tone: 'good', text: 'Vaka her durumda çözülebilir: her kanıt grubunda süresi dolmayan en az bir delil var.' });
+    crisis2 = { title: 'Kriz 2 · Delil Geçerlilik Süresi', lines };
+  }
+
   const solved = causeOk && respOk && groupPts >= 30;
   const grade = score >= 90 ? 'Baş Dedektif' : score >= 70 ? 'Kıdemli Dedektif' : score >= 45 ? 'Dedektif Yardımcısı' : 'Çaylak';
   return {
-    score, max: 100, grade, solved, feedback: fb, crisis,
+    score, max: 100, grade, solved, feedback: fb, crisis, crisis2,
     breakdown: [
       { label: 'Olay nedeni', got: causePts, max: 25 },
       { label: 'Değişikliği yapan', got: respPts, max: 10 },

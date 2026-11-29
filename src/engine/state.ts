@@ -1,4 +1,4 @@
-import type { Case, Deduction, Evidence } from './types';
+import { isVoid, type Case, type Deduction, type Evidence } from './types';
 import { isSameSourceDeduction } from '../crisis/wk4';
 
 // Oyuncu ilerlemesi yalnızca kimliklerle tutulur; böylece vaka dosyası güncellense bile kayıt bozulmaz.
@@ -14,6 +14,8 @@ export interface Progress {
   reportHistory?: SubmittedReport[]; // önceki raporlar (kriz sonrası güncelleme karşılaştırması)
   crisis1Revealed?: boolean;
   crisis1Seen?: boolean; // oyuncu kriz bildirimini gördü mü
+  evidenceClock?: Record<string, number>; // Kriz 2: delilin ilk erişilebilir olduğu an
+  vault?: string[]; // Kriz 2: kanıt kasasındaki deliller
   startedAt: number;
 }
 
@@ -74,7 +76,7 @@ export function findDeduction(c: Case, a: string, b: string): Deduction | undefi
 
 export const evStatus = (c: Case, id: string) => c.evidence.find((e) => e.id === id)?.status ?? 'verified';
 // Geçersiz delile dayanan çıkarım artık kanıt değeri taşımaz.
-export const deductionInvalid = (c: Case, d: Deduction) => d.evidenceIds.some((id) => evStatus(c, id) === 'invalid');
+export const deductionInvalid = (c: Case, d: Deduction) => d.evidenceIds.some((id) => isVoid(evStatus(c, id)));
 export const deductionSuspicious = (c: Case, d: Deduction) => !deductionInvalid(c, d) && d.evidenceIds.some((id) => evStatus(c, id) === 'suspicious');
 export const foundDeductions = (c: Case, p: Progress) => c.deductions.filter((d) => p.deductions.includes(d.id));
 export const validFoundDeductions = (c: Case, p: Progress) => foundDeductions(c, p).filter((d) => !deductionInvalid(c, d));

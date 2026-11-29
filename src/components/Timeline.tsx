@@ -1,5 +1,6 @@
 import type { GameApi } from '../App';
 import { isAvailable } from '../engine/state';
+import { isVoid } from '../engine/types';
 
 export function Timeline({ api }: { api: GameApi }) {
   const { c, p } = api;
@@ -15,14 +16,14 @@ export function Timeline({ api }: { api: GameApi }) {
         {c.timeline.map((t, i) => {
           const k = known(t.evidenceId);
           const ev = c.evidence.find((e) => e.id === t.evidenceId);
-          const invalid = ev?.status === 'invalid';
+          const invalid = isVoid(ev?.status);
           const key = t.time === c.configChangeTime ? 'change' : t.time === c.incidentTime ? 'incident' : '';
           return (
             <li key={i} className={`${k ? 'known' : 'unknown'} ${key} ${k && invalid ? 'invalid' : ''}`}>
               <span className="t-time">{t.time}</span>
               <span className="t-dot" />
               <span className="t-label">{k ? t.label : '??? — bu anı aydınlatacak delil henüz bulunmadı'}</span>
-              {k && <small className="t-src">{ev?.title}{invalid && ` · ✖ Geçersiz: ${ev?.statusNote}`}</small>}
+              {k && <small className="t-src">{ev?.title}{invalid && ` · ✖ ${ev?.status === 'archived' ? 'Arşivlendi' : 'Geçersiz'}: ${ev?.statusNote}`}</small>}
             </li>
           );
         })}

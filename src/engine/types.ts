@@ -14,13 +14,16 @@ export interface Suspect {
   alibi: string;
 }
 
-export type EvidenceStatus = 'verified' | 'suspicious' | 'invalid';
-export const STATUS_LABEL: Record<EvidenceStatus, string> = { verified: 'Doğrulandı', suspicious: 'Şüpheli', invalid: 'Geçersiz' };
+export type EvidenceStatus = 'verified' | 'suspicious' | 'invalid' | 'archived';
+export const STATUS_LABEL: Record<EvidenceStatus, string> = { verified: 'Doğrulandı', suspicious: 'Şüpheli', invalid: 'Geçersiz', archived: 'Arşivlendi' };
+// Kanıt değeri olmayan durumlar: geçersiz (Kriz 1) ya da süresi dolup arşivlenmiş (Kriz 2)
+export const isVoid = (s?: EvidenceStatus) => s === 'invalid' || s === 'archived';
 
 export interface Evidence {
   id: string;
   status?: EvidenceStatus; // varsayılan 'verified' (Kriz 1)
   statusNote?: string; // durumun gerekçesi
+  ttl?: number; // Kriz 2: geçerlilik süresi çarpanı (temel süre × ttl); yoksa süresiz
   title: string;
   category: EvidenceCategory;
   timestamp: string; // ISO benzeri "2026-11-24T08:42"

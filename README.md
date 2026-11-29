@@ -15,6 +15,8 @@ GDG on Campus TOBB ETÜ · Build with AI: Product & Crisis Hackathon · Senaryo 
 | Kriz 1'i hemen tetikle | Ayarlar (⚙️) → "Kriz 1'i şimdi tetikle" veya `?crisis1=now` |
 | Kriz 1 bayrağını kapat | Ayarlar → Kriz 1 kutusu veya `?noflags=crisis1` |
 | İlerlemeyi sıfırla | Ayarlar → "İlerlemeyi sıfırla" |
+| Kriz 2 süre (jüri demo) | Ayarlar → "Delil geçerlilik süresi" → 1 dakika, veya `?ttl=1` (hatta `?ttl=0.1` = 6 sn) |
+| Kriz 2 kanıt kasası | Arşiv → süreli delilde "🔒 Kasaya al" (en fazla 3) |
 | W-K8 JSON güncellemesi | Arşiv → "📥 Yeni vaka verisi (JSON)" → "Örnek güncelleme v2" veya "Hatalı örnek"; dosya seç / yapıştır da olur |
 | W-K4 aynı kaynak | Pano'da `Slack Mesajı + İfade: Elif "Prod'a dokunmadım"` birleştir |
 | Küçük kriz bayrakları | Ayarlar veya `?noflags=wk4SameSource,wk8JsonUpdate` |
@@ -44,6 +46,7 @@ src/
   engine/evaluate.ts    Final raporu puanlama ve gerekçeli geri bildirim
   config/flags.ts       Feature flag sistemi (varsayılan < localStorage < URL)
   crisis/crisis1.ts     Kriz 1 katmanı: temel vakanın üstüne uygulanan saf fonksiyon
+  crisis/crisis2.ts     Kriz 2: süreli deliller, arşivleme ve kanıt kasası
   crisis/wk4.ts         W-K4: delil kökeni, bağımsız doğrulama sayısı, aynı kaynak tespiti
   engine/caseUpdate.ts  W-K8: JSON yama/tam vaka doğrulama ve birleştirme (ya hep ya hiç)
 public/samples/         W-K8 örnek güncelleme dosyaları (geçerli v2 ve bilerek hatalı)
@@ -82,6 +85,20 @@ npx firebase-tools deploy --only hosting --project who-killed-the-algorithm-tobb
 5. **Puanlama:** Geçersiz delil hiçbir kanıt grubunu karşılamaz ve her biri −5 puandır. Geçersiz çıkarımlar pano puanına sayılmaz. Rapor formunda geçersiz delil seçilirse uyarı çıkar.
 6. **Tahmin güncelleme:** Rapor her zaman "Raporu düzenle" ile güncellenebilir; önceki rapor puanıyla `reportHistory`'de saklanır. Sonuç ekranındaki **"Kriz Açıklaması"** kartı geçersiz delili ve nedenini, raporun ona dayanıp dayanmadığını, etkilenen çıkarımları, sabotaj tezinin neden çöktüğünü ve önceki/yeni rapor karşılaştırmasını gerekçeli olarak gösterir.
 7. **Geriye dönük tutarlılık:** Kriz bayrağı kapatıldığında oyun temel vakaya döner. Kayıtlı ilerleme kimlik tabanlı olduğu için bozulmaz. Kriz öncesi sunulmuş raporlar silinmez; kriz sonrası yeniden değerlendirilir ve oyuncuya güncelleme önerilir.
+
+### Kriz 2 — Delil Geçerlilik Süresi ve Kanıt Kasası
+
+**İstenen:** Bazı dijital deliller belirli süre sonra geçerliliğini yitirir; oyuncu sınırlı sayıda delili kanıt kasasına alır. Süresi dolanlar silinmez, "arşivlendi / geçersiz" olur; vaka her durumda çözülebilir kalır. Süre jüri testi için 1–2 dakikaya ayarlanabilir olmalı.
+
+**Çözüm:**
+
+1. **Süreli deliller (`src/crisis/crisis2.ts`):** Saklama süresi olan dijital kayıtlar seçildi: Slack mesajı, Elif'in ekran kaydı, bastion SSH logu (v2), izleme alarmı ve VPN logu. Her birinin temel sürenin 1–2 katı bir ömrü var, böylece farklı anlarda dolarlar. Sayaç delil oyuncu için erişilebilir olduğu anda başlar ve ilerlemeyle birlikte kaydedilir; sayfa yenilense de doğru işlemeye devam eder.
+2. **Arşivlendi durumu:** Süresi dolan delil silinmez; `archived` durumuna geçer, arşivde "📦 Süresi doldu" rozeti, gerekçe satırı ve üstü çizili içerikle görünür. "Arşivlendi" durum filtresiyle listelenebilir. Bildirim de çıkar. Kriz 1'deki geçersiz delil gibi kanıt değeri taşımaz: ona dayanan pano çıkarımları uyarı alır, raporda seçilirse kanıt sayılmaz.
+3. **Kanıt kasası:** Arşivdeki her süreli delilde canlı geri sayım (son 30 saniyede kırmızı yanıp söner) ve "🔒 Kasaya al" düğmesi var. Kasa 3 yuvalı; arşivin üstündeki panelde görünür. Kasadaki delil süresiz geçerli kalır. Kasadan çıkarılırsa sayacı kaldığı yerden devam eder.
+4. **Ayarlanabilir süre:** Ayarlar → "Delil geçerlilik süresi" (1, 2, 5, 10, 20 dakika; varsayılan 10) ya da URL'de `?ttl=1`. Kesirli değer de kabul edilir (`?ttl=0.1` = 6 sn).
+5. **Her durumda çözülebilirlik:** Doğru çözümün dört kanıt grubunun her birinde süresiz en az bir delil var (IP tablosu, toplantı notu, kart kaydı, Elif'in ifadesi). Uçtan uca test, süreli deliller dolduktan sonra yalnızca süresiz delillerle vakanın çözüldüğünü doğruluyor.
+6. **Sonuç ekranı:** "Kriz 2 · Delil Geçerlilik Süresi" kartı kasada korunan delilleri, arşivlenenleri, raporun arşivlenmiş delile dayanıp dayanmadığını ve vakanın neden hâlâ çözülebilir olduğunu gerekçeli olarak açıklar.
+7. **Geriye dönük tutarlılık:** `crisis2` bayrağı kapatılınca tüm deliller eski durumuna döner; kasa ve sayaç kayıtları ilerlemede durur ama etkisizdir. Kriz 1 geçersizliği her zaman önceliklidir.
 
 ### Küçük Kriz W-K4 — Aynı kaynaktan iki delil (Orta, +4)
 

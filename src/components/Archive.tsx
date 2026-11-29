@@ -3,6 +3,7 @@ import type { GameApi } from '../App';
 import { STATUS_LABEL, type EvidenceCategory, type EvidenceStatus } from '../engine/types';
 import { originLabel, originOf } from '../crisis/wk4';
 import { CATEGORY, EvidenceBody, StatusBadge, fmtTime } from './common';
+import { ExpiryChip, VaultPanel } from './Vault';
 
 export function Archive({ api }: { api: GameApi }) {
   const { c, p, update } = api;
@@ -38,6 +39,7 @@ export function Archive({ api }: { api: GameApi }) {
         </div>
         <p className="muted">{visible.length} delil açık · {p.viewed.length} incelendi{lockedCount > 0 && ` · ${lockedCount} kilitli delil sorgularda gizli`}</p>
       </div>
+      <VaultPanel api={api} />
       <div className="filters card">
         <input type="search" placeholder="Delillerde ara (ör. 08:42, token)" value={q} onChange={(e) => setQ(e.target.value)} />
         <div className="chips">
@@ -50,7 +52,7 @@ export function Archive({ api }: { api: GameApi }) {
         </div>
         <div className="chips">
           <span className="muted small">Durum:</span>
-          {(['all', 'verified', 'suspicious', 'invalid'] as const).map((k) => (
+          {(['all', 'verified', 'suspicious', 'invalid', 'archived'] as const).map((k) => (
             <button key={k} className={st === k ? 'chip active' : 'chip'} onClick={() => setSt(k)}>{k === 'all' ? 'Tümü' : STATUS_LABEL[k]}</button>
           ))}
         </div>
@@ -75,6 +77,7 @@ export function Archive({ api }: { api: GameApi }) {
                 <StatusBadge e={e} compact />
               </span>
             </button>
+            {e.ttl && api.flags.crisis2 && <div className="ev-expiry"><ExpiryChip api={api} e={e} withButton /></div>}
             {open === e.id && <EvidenceBody e={e} origin={c.independenceCheck ? originLabel(c, originOf(e)) : undefined} />}
           </article>
         ))}

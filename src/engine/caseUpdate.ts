@@ -142,7 +142,7 @@ export function validateCase(c: Case): string[] {
     if (!TS.test(e.timestamp ?? '')) err.push(`Delil ${e.id}: timestamp "YYYY-MM-DDTHH:MM" olmalı.`);
     if (!isStr(e.content)) err.push(`Delil ${e.id}: "content" eksik.`);
     if (!Array.isArray(e.tags)) err.push(`Delil ${e.id}: "tags" dizi olmalı.`);
-    if (e.status && !['verified', 'suspicious', 'invalid'].includes(e.status)) err.push(`Delil ${e.id}: status "${e.status}" geçersiz.`);
+    if (e.status && !['verified', 'suspicious', 'invalid', 'archived'].includes(e.status)) err.push(`Delil ${e.id}: status "${e.status}" geçersiz.`);
     (e.suspectIds ?? []).forEach((s) => !sus.has(s) && err.push(`Delil ${e.id}: bilinmeyen şüpheli "${s}".`));
   });
   c.dialogues.forEach((d) => {

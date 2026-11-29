@@ -16,7 +16,7 @@ export const DEFAULT_FLAGS: Flags = {
   wk4SameSource: true,
   wk8JsonUpdate: true,
   crisis1: true,
-  crisis2: false,
+  crisis2: true,
   crisis3: false,
 };
 
@@ -26,7 +26,7 @@ export const FLAG_LABELS: Record<keyof Flags, string> = {
   wk4SameSource: 'W-K4 Aynı kaynak uyarısı',
   wk8JsonUpdate: 'W-K8 JSON ile vaka güncelleme',
   crisis1: 'Kriz 1 (W-B1)',
-  crisis2: 'Kriz 2',
+  crisis2: 'Kriz 2 (süre + kasa)',
   crisis3: 'Kriz 3',
 };
 

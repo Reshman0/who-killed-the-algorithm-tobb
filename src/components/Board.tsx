@@ -2,6 +2,7 @@ import { useState } from 'react';
 import type { GameApi } from '../App';
 import { availableEvidence, deductionInvalid, deductionSuspicious, findDeduction, isAvailable, pairKey } from '../engine/state';
 import { CATEGORY, StatusBadge, fmtTime } from './common';
+import { ExpiryChip } from './Vault';
 import { independence, originLabel } from '../crisis/wk4';
 import type { Case } from '../engine/types';
 
@@ -73,7 +74,7 @@ export function Board({ api }: { api: GameApi }) {
                 <span>{CATEGORY[e.category].icon}</span>
                 <strong>{e.title}</strong>
                 <small>{fmtTime(e.timestamp)}</small>
-                <StatusBadge e={e} compact />
+                <span className="row gap-sm"><StatusBadge e={e} compact /><ExpiryChip api={api} e={e} /></span>
               </button>
             ))}
           </div>
@@ -99,7 +100,7 @@ export function Board({ api }: { api: GameApi }) {
                 {(() => {
                   const d = last.dId ? c.deductions.find((x) => x.id === last.dId) : undefined;
                   const w = !d ? undefined : deductionInvalid(c, d)
-                    ? '⚠️ Bu çıkarım GEÇERSİZ bir delile dayanıyor; final raporunda kanıt sayılmaz.'
+                    ? '⚠️ Bu çıkarım geçersiz ya da süresi dolmuş bir delile dayanıyor; final raporunda kanıt sayılmaz.'
                     : deductionSuspicious(c, d) ? '⚠️ Şüpheli (doğrulanmamış) bir delile dayanıyor; bağımsız bir kayıtla destekle.' : undefined;
                   return <>
                     {w && <p className="warn-text">{w}</p>}
@@ -116,7 +117,7 @@ export function Board({ api }: { api: GameApi }) {
             <ul className="findings">
               {found.map((d) => (
                 <li key={d.id} className={`${d.kind} ${deductionInvalid(c, d) ? 'invalid' : ''}`}>
-                  {deductionInvalid(c, d) && <span className="status-badge invalid">✖ Geçersiz delile dayanıyor</span>}
+                  {deductionInvalid(c, d) && <span className="status-badge invalid">✖ Geçersiz/süresi dolmuş delile dayanıyor</span>}
                   {deductionSuspicious(c, d) && <span className="status-badge suspicious">? Doğrulanmamış delil içeriyor</span>}
                   <strong>{d.kind === 'contradiction' ? '⚡' : '🔗'} {d.title}</strong>
                   <p>{d.finding}</p>
