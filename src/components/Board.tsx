@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useLayoutEffect, useRef, useState } from 'react';
 import type { GameApi } from '../App';
 import { VOID_TEXT, voidReason, availableEvidence, deductionInvalid, deductionSuspicious, findDeduction, isAvailable, pairKey } from '../engine/state';
 import { CATEGORY, StatusBadge, fmtTime } from './common';
@@ -15,6 +15,12 @@ export function Board({ api }: { api: GameApi }) {
   const found = c.deductions.filter((d) => p.deductions.includes(d.id));
   const reachable = c.deductions.filter((d) => !p.deductions.includes(d.id) && d.evidenceIds.every((id) => isAvailable(c.evidence.find((e) => e.id === id)!, p)));
 
+  const pinsRef = useRef<HTMLDivElement>(null);
+  // Kırmızı ip: bulunan çıkarımlar ve seçili çift panoda iple bağlanır
+  const strings = [
+    ...found.map((d) => ({ a: d.evidenceIds[0], b: d.evidenceIds[1], kind: deductionInvalid(c, d) ? 'void' : d.kind })),
+    ...(sel.length === 2 ? [{ a: sel[0], b: sel[1], kind: 'pending' }] : []),
+  ];
   const pick = (id: string) => setSel((s) => (s.includes(id) ? s.filter((x) => x !== id) : s.length >= 2 ? [s[1], id] : [...s, id]));
 
   const combine = (a: string, b: string) => {
@@ -59,10 +65,12 @@ export function Board({ api }: { api: GameApi }) {
       </div>
       <div className="board-layout">
         <div className="card board">
-          <div className="pins">
+          <div className="pins" ref={pinsRef}>
+            <RedStrings box={pinsRef} pairs={strings} />
             {ev.map((e) => (
               <button
                 key={e.id}
+                data-id={e.id}
                 className={`pin ${e.status ?? ''} ${sel.includes(e.id) ? 'selected' : ''} ${dragId && dragId !== e.id ? 'droppable' : ''}`}
                 onClick={() => pick(e.id)}
                 draggable
@@ -142,5 +150,42 @@ function Independence({ c, ids }: { c: Case; ids: string[] }) {
         ? <>⚠️ Aynı kaynak: iki delil de "{originLabel(c, ind.origins[0])}" kaynaklı. Bağımsız doğrulama: <strong>{ind.count}</strong>. Bu çıkarım şüpheliyi aklamaz ya da suçlamaz.</>
         : <>🔍 Bağımsız doğrulama: <strong>{ind.count}</strong> kaynak ({ind.origins.map((o) => originLabel(c, o)).join(', ')})</>}
     </div>
+  );
+}
+
+type StringPair = { a: string; b: string; kind: string };
+function RedStrings({ box, pairs }: { box: React.RefObject<HTMLDivElement | null>; pairs: StringPair[] }) {
+  const [lines, setLines] = useState<{ x1: number; y1: number; x2: number; y2: number; kind: string; key: string }[]>([]);
+  const sig = pairs.map((p) => `${p.a}-${p.b}-${p.kind}`).join('|');
+  useLayoutEffect(() => {
+    const el = box.current;
+    if (!el) return;
+    const measure = () => {
+      const r = el.getBoundingClientRect();
+      const at = (id: string) => {
+        const pin = el.querySelector<HTMLElement>(`[data-id="${id}"]`);
+        if (!pin) return null;
+        const p = pin.getBoundingClientRect();
+        return { x: p.left - r.left + p.width / 2, y: p.top - r.top + 11 };
+      };
+      setLines(pairs.flatMap((p, i) => {
+        const a = at(p.a); const b = at(p.b);
+        return a && b ? [{ x1: a.x, y1: a.y, x2: b.x, y2: b.y, kind: p.kind, key: `${i}-${p.a}-${p.b}` }] : [];
+      }));
+    };
+    measure();
+    const ro = new ResizeObserver(measure);
+    ro.observe(el);
+    return () => ro.disconnect();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [sig, box]);
+  return (
+    <svg className="strings" aria-hidden="true">
+      {lines.map((l) => {
+        const sag = Math.min(40, Math.hypot(l.x2 - l.x1, l.y2 - l.y1) / 6);
+        const mx = (l.x1 + l.x2) / 2; const my = (l.y1 + l.y2) / 2 + sag;
+        return <path key={l.key} className={`string ${l.kind}`} d={`M${l.x1},${l.y1} Q${mx},${my} ${l.x2},${l.y2}`} />;
+      })}
+    </svg>
   );
 }

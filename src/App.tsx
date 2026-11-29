@@ -183,7 +183,7 @@ export default function App() {
   };
 
   return (
-    <div className="app">
+    <div className={`app ${flags.noirTheme ? 'theme-noir' : ''}`}>
       <header className="topbar">
         <div className="brand" onClick={() => go('case')} role="button" tabIndex={0}>
           <span className="brand-icon">🕵️</span>

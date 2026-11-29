@@ -20,6 +20,7 @@ GDG on Campus TOBB ETÜ · Build with AI: Product & Crisis Hackathon · Senaryo 
 | Kriz 3'ü hemen tetikle | Ayarlar → "Kriz 3'ü şimdi tetikle" veya `?crisis3=now` |
 | W-K8 JSON güncellemesi | Arşiv → "📥 Yeni vaka verisi (JSON)" → "Örnek güncelleme v2" veya "Hatalı örnek"; dosya seç / yapıştır da olur |
 | W-K4 aynı kaynak | Pano'da `Slack Mesajı + İfade: Elif "Prod'a dokunmadım"` birleştir |
+| Noir tema aç/kapat | Ayarlar → "Noir dedektif teması" veya `?noflags=noirTheme` |
 | Küçük kriz bayrakları | Ayarlar veya `?noflags=wk4SameSource,wk8JsonUpdate` |
 
 **Örnek çözüm yolu:** Sorgu → Okan'a 3 soru, Elif'e 3 soru, Deniz'e "10.0.4.23 kime ait?" → Pano'da `Config Logu + Kart Kayıtları`, `Config Logu + IP Tablosu`, `Toplantı Notu + Token E-postası`, `Slack + Terminal` → Rapor'da "Yanlış yetkilendirme + kazara üretim değişikliği", Elif, ilgili deliller.
@@ -60,6 +61,10 @@ e2e/                    Playwright uçtan uca senaryoları (tam çözüm, Kriz 1
 - **Vite + React + TypeScript**, sunucusuz; **Firebase Hosting** üzerinde yayında.
 - Oyun durumu yalnızca kimliklerle saklanır (`unlocked`, `asked`, `deductions`, `report`), böylece vaka verisi değişse de kayıt bozulmaz (`reconcile`).
 - **Gemini (opsiyonel):** Ayarlar'a API anahtarı girilip AI açılırsa şüpheli cevapları karakterin üslubuyla yeniden yazılır. Modelin cevabında orijinal cevapta olmayan bir saat, sayı, IP veya delil kimliği geçerse cevap reddedilir ve statik cevap gösterilir. Anahtar yoksa, hata veya 7 sn zaman aşımında da statik cevaba düşülür. Arayüz her cevabın kaynağını ("Vaka dosyası" / "Gemini üslubu · gerçek koruması geçti") gösterir.
+
+## Tasarım: Noir dedektif masası
+
+Arayüz ahşap bir dedektif masası gibi tasarlandı: sararmış dosya kâğıtları ve daktilo yazısı (Special Elite, Courier Prime), "DOSYA No. 001 · GİZLİ" damgalı vaka dosyası, ataşlı şüpheli fotoğrafları, manila dosya sekmeli deliller ve mühür gibi durum damgaları (Doğrulandı, Şüpheli, Geçersiz, Arşivlendi, Geri çekildi) var. Panoda mantar zemin ve raptiyeli notlar bulunuyor. Bulunan her bağlantı ve çelişki kırmızı iple bağlanıyor; geçersiz olanlar kesik gri iple gösteriliyor. Kanıt kasası çelik kasa görünümünde, çözülen vakaya "VAKA KAPANDI" damgası basılıyor. Tema `src/theme-noir.css` içinde ve `noirTheme` bayrağının arkasında; kapatılınca önceki koyu tema aynen geri gelir.
 
 ## Kurulum
 
@@ -160,4 +165,5 @@ npx firebase-tools deploy --only hosting --project who-killed-the-algorithm-tobb
 - **Kimlik tabanlı kayıt + `reconcile`:** Vaka verisi değişince kayıtta artık var olmayan kimlikler ayıklanır, gerisi korunur. Veri kaybı olmaz.
 - **AI yedeği:** Gemini her durumda opsiyoneldir. Anahtar yokluğu, ağ hatası, zaman aşımı veya gerçek korumasının reddi statik cevaba düşer. "AI kapalı" düğmesi her zaman görünür.
 - **Doğrulanmış veri girişi (W-K8):** Dışarıdan gelen vaka verisi tam doğrulamadan geçmeden oyuna girmez; hatalı veri canlı oyunu bozamaz.
+- **Tema değişikliği de bayrakta:** Son saatlerde yapılan görsel yenileme ayrı bir `theme-noir` dalında geliştirildi, tüm uçtan uca senaryolar geçtikten sonra `main`'e alındı. `noirTheme` bayrağıyla tek tıkla eski temaya dönülebilir.
 - **Git akışı:** `main` her zaman deploy edilebilir durumda tutulur. Her kriz için ayrı commit/branch açılır; build ve uçtan uca Playwright senaryosu (tam çözüm + kriz akışı + bayrak kapalı akış) geçtikten sonra `main`'e alınıp deploy edilir. Sorun olursa Firebase Hosting'de önceki sürüme tek tıkla dönülebilir.
