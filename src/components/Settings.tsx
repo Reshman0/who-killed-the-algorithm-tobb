@@ -1,0 +1,36 @@
+import { useState } from 'react';
+import { FLAG_LABELS, type Flags } from '../config/flags';
+import { getGeminiKey, getGeminiModel, setGeminiKey, setGeminiModel } from '../ai/gemini';
+
+interface Props { flags: Flags; setFlags: (f: Flags) => void; onClose: () => void; onReset: () => void }
+
+export function Settings({ flags, setFlags, onClose, onReset }: Props) {
+  const [key, setKey] = useState(getGeminiKey());
+  const [model, setModel] = useState(getGeminiModel());
+  const save = () => { setGeminiKey(key); setGeminiModel(model); onClose(); };
+  return (
+    <div className="modal-bg" onClick={onClose}>
+      <div className="modal card" onClick={(e) => e.stopPropagation()} role="dialog" aria-label="Ayarlar">
+        <div className="row between"><h2>Ayarlar</h2><button className="icon-btn" onClick={onClose} aria-label="Kapat">✕</button></div>
+        <h3>Özellik bayrakları</h3>
+        <p className="muted small">Kriz gereksinimleri bayrak arkasında; kapatınca ana akış eski hâline döner. URL ile de açılır: <code>?flags=crisis2</code>, <code>?ai=off</code></p>
+        <div className="flags">
+          {(Object.keys(flags) as (keyof Flags)[]).map((k) => (
+            <label key={k} className="flag">
+              <input type="checkbox" checked={flags[k]} onChange={() => setFlags({ ...flags, [k]: !flags[k] })} />
+              <span>{FLAG_LABELS[k]}</span>
+            </label>
+          ))}
+        </div>
+        <h3>Gemini</h3>
+        <p className="muted small">Gemini yalnızca şüpheli repliklerine üslup katar. Cevapta vaka dosyasında olmayan bir saat, sayı ya da kimlik çıkarsa statik cevaba düşülür.</p>
+        <label className="field">API anahtarı<input type="password" value={key} onChange={(e) => setKey(e.target.value)} placeholder="AIza..." /></label>
+        <label className="field">Model<input value={model} onChange={(e) => setModel(e.target.value)} /></label>
+        <div className="row between">
+          <button className="danger-btn" onClick={onReset}>İlerlemeyi sıfırla</button>
+          <button className="primary" onClick={save}>Kaydet</button>
+        </div>
+      </div>
+    </div>
+  );
+}

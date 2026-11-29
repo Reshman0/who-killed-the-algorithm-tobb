@@ -1,0 +1,30 @@
+import type { GameApi } from '../App';
+import { isAvailable } from '../engine/state';
+
+export function Timeline({ api }: { api: GameApi }) {
+  const { c, p } = api;
+  const known = (id: string) => { const e = c.evidence.find((x) => x.id === id); return !!e && isAvailable(e, p); };
+  const shown = c.timeline.filter((t) => known(t.evidenceId)).length;
+  return (
+    <section className="stack">
+      <div className="section-head">
+        <h1>Olay Zaman Çizelgesi</h1>
+        <p className="muted">{shown}/{c.timeline.length} olay aydınlatıldı. Gizli olaylar ilgili delili bulduğunda açılır.</p>
+      </div>
+      <ol className="timeline card">
+        {c.timeline.map((t, i) => {
+          const k = known(t.evidenceId);
+          const key = t.time === c.configChangeTime ? 'change' : t.time === c.incidentTime ? 'incident' : '';
+          return (
+            <li key={i} className={`${k ? 'known' : 'unknown'} ${key}`}>
+              <span className="t-time">{t.time}</span>
+              <span className="t-dot" />
+              <span className="t-label">{k ? t.label : '??? — bu anı aydınlatacak delil henüz bulunmadı'}</span>
+              {k && <small className="t-src">{c.evidence.find((e) => e.id === t.evidenceId)?.title}</small>}
+            </li>
+          );
+        })}
+      </ol>
+    </section>
+  );
+}

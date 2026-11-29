@@ -1,0 +1,88 @@
+import type { Case } from './types';
+import type { Progress, SubmittedReport } from './state';
+
+export interface Feedback { tone: 'good' | 'warn' | 'bad'; text: string }
+export interface Evaluation {
+  score: number;
+  max: number;
+  grade: string;
+  breakdown: { label: string; got: number; max: number }[];
+  feedback: Feedback[];
+  solved: boolean;
+}
+
+// Kanıt olmadan doğru tahmin tam puan alamaz: puanın %65'i kanıt, çıkarım ve kalibrasyona bağlıdır.
+export function evaluate(c: Case, p: Progress, r: SubmittedReport): Evaluation {
+  const t = c.truth;
+  const fb: Feedback[] = [];
+  const causeOk = r.causeId === t.causeId;
+  const respOk = r.responsibleId === t.responsibleId;
+  const cause = c.causes.find((x) => x.id === r.causeId);
+
+  const causePts = causeOk ? 25 : 0;
+  fb.push(causeOk
+    ? { tone: 'good', text: 'Neden doğru: kötü niyet değil, iptal edilmeyen paylaşılmış yetki ile kazara üretim değişikliği.' }
+    : { tone: 'bad', text: `"${cause?.label ?? '?'}" vaka gerçekleriyle uyuşmuyor. ${causeHint(r.causeId)}` });
+
+  const respPts = respOk ? 10 : 0;
+  const resp = c.suspects.find((s) => s.id === r.responsibleId);
+  fb.push(respOk
+    ? { tone: 'good', text: `Değişikliği fiilen yapan kişi ${resp?.name}. Ama tek sorumlu o değil: yetkiyi iptal etmeyen süreç de kök nedenin parçası.` }
+    : { tone: 'bad', text: `${resp?.name ?? 'Seçilen kişi'} 08:42 değişikliğini yapmış olamaz; kayıtlar başka birini gösteriyor.` });
+
+  // Kanıt kapsaması
+  let groupPts = 0;
+  for (const g of t.requiredEvidenceGroups) {
+    const hit = g.anyOf.some((id) => r.evidenceIds.includes(id));
+    if (hit) { groupPts += 10; fb.push({ tone: 'good', text: `Kanıtlandı: ${g.label}.` }); }
+    else fb.push({ tone: 'warn', text: `Eksik kanıt: ${g.label}. Bunu destekleyen bir delil seçmedin.` });
+  }
+  const misleading = r.evidenceIds.filter((id) => t.misleadingEvidence.includes(id));
+  const penalty = Math.min(groupPts, misleading.length * 4);
+  if (misleading.length) {
+    const names = misleading.map((id) => c.evidence.find((e) => e.id === id)?.title).join(', ');
+    fb.push({ tone: 'warn', text: `Yanıltıcı delil seçtin (${names}): bunlar ilk bakışta şüphe uyandırıyor ama neden hakkında bir şey kanıtlamıyor. −${penalty}` });
+  }
+  const evidencePts = groupPts - penalty;
+
+  // Çıkarımlar
+  const dedMax = 15;
+  const dedPts = Math.round(Math.min(1, p.deductions.length / 5) * dedMax);
+  fb.push({ tone: p.deductions.length >= 3 ? 'good' : 'warn', text: `Panoda ${p.deductions.length}/${c.deductions.length} bağlantı veya çelişki buldun.` });
+
+  // Güven kalibrasyonu
+  const strength = (causePts + respPts + evidencePts) / 75; // 0..1
+  const conf = r.confidence / 100;
+  const calPts = Math.round(Math.max(0, 1 - Math.abs(conf - strength)) * 10);
+  if (conf > 0.7 && strength < 0.5) fb.push({ tone: 'bad', text: `Güven düzeyin %${r.confidence} ama kanıtların bunu taşımıyor. Aşırı özgüven puan kaybettirdi.` });
+  else if (conf < 0.4 && strength > 0.8) fb.push({ tone: 'warn', text: 'Kanıtların güçlü, kendine daha çok güvenebilirdin.' });
+  else fb.push({ tone: 'good', text: 'Güven düzeyin kanıtlarının gücüyle uyumlu.' });
+
+  let score = causePts + respPts + evidencePts + dedPts + calPts;
+  if (r.evidenceIds.length === 0) {
+    score = Math.min(score, 35);
+    fb.unshift({ tone: 'bad', text: 'Hiç kanıt sunmadın. Rastgele doğru tahmin tam puan kazandırmaz (en fazla 35).' });
+  }
+  const solved = causeOk && respOk && groupPts >= 30;
+  const grade = score >= 90 ? 'Baş Dedektif' : score >= 70 ? 'Kıdemli Dedektif' : score >= 45 ? 'Dedektif Yardımcısı' : 'Çaylak';
+  return {
+    score, max: 100, grade, solved, feedback: fb,
+    breakdown: [
+      { label: 'Olay nedeni', got: causePts, max: 25 },
+      { label: 'Değişikliği yapan', got: respPts, max: 10 },
+      { label: 'Kanıt kapsaması', got: evidencePts, max: 40 },
+      { label: 'Pano çıkarımları', got: dedPts, max: dedMax },
+      { label: 'Güven kalibrasyonu', got: calPts, max: 10 },
+    ],
+  };
+}
+
+function causeHint(id: string): string {
+  switch (id) {
+    case 'sabotage-admin': return 'Kart ve VPN kayıtları Okan\'ın 08:42\'de ne binada ne de uzaktan bağlı olduğunu gösteriyor.';
+    case 'bad-release': return 'Deploy 08:30\'da yapıldı ve config checksum\'ı değişmedi; bozulma ayrı bir config işleminden geldi.';
+    case 'pm-pressure': return 'Selin\'in üretim erişimi yok ve "son dakika deneme yapmayın" diye yazmış.';
+    case 'external': return 'Değişikliğin kaynak IP\'si şirket içi ağda, envanterde kayıtlı bir cihaz.';
+    default: return '';
+  }
+}
