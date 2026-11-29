@@ -43,7 +43,7 @@ export const case001: Case = {
       avatar: '👩‍🔬',
       profile:
         'Öneri modelinin ağırlıklarını ayarlayan A/B testlerini yürütüyor. Geçen hafta bir test için geçici yetki aldı. Dikkatli ama o sabah çok yorgundu.',
-      style: 'Kibar, detaycı, biraz gergin; sayılar ve yüzdelerle konuşur, kendini korumaya çalışır.',
+      style: 'Kibar, detaycı, biraz gergin; teknik terimlerle konuşur, kendini korumaya çalışır.',
       alibi: '08:05\'te geldi, "sabah boyunca staging ortamında çalıştım" diyor.',
     },
     {

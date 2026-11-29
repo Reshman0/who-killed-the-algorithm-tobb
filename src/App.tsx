@@ -1,3 +1,4 @@
+import { getGeminiKey } from './ai/gemini';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { case001 } from './data/case001';
 import type { Case } from './engine/types';
@@ -262,7 +263,8 @@ export default function App() {
             saveCaseOverride(null, case001.id);
             setBase(case001);
             setP(newProgress(case001));
-            setFlags((f) => ({ ...f, aiDialogue: false, crisis1: true, crisis2: true, crisis3: true, wk4SameSource: true, wk8JsonUpdate: true, noirTheme: true, hints: true }));
+            setFlags((f) => ({ ...f, aiDialogue: !!getGeminiKey(), // anahtar kayıtlıysa çekimde Gemini açık
+ crisis1: true, crisis2: true, crisis3: true, wk4SameSource: true, wk8JsonUpdate: true, noirTheme: true, hints: true }));
             setTtl(0.5); // süreli deliller videoya sığsın (kalıcı ayarı değiştirmez)
             setSettingsOpen(false); setUpdateOpen(false);
             go('case');

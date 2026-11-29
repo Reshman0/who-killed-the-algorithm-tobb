@@ -8,6 +8,8 @@ const { chromium } = require('playwright');
   pg.on('pageerror', e => errs.push(e.message));
   pg.on('console', m => { if (m.type() === 'error') errs.push(m.text()); if (m.text().includes('[çekim]') || m.text().includes('Sahne')) warns.push(m.text()); });
   await pg.goto(BASE);
+  // GEMINI_KEY verilirse çekim AI açık oynar (anahtar yalnızca bu tarayıcı oturumunda)
+  if (process.env.GEMINI_KEY) { await pg.evaluate((k) => localStorage.setItem('wkta.geminiKey', k), process.env.GEMINI_KEY); await pg.reload(); }
   await pg.waitForTimeout(800);
   await pg.keyboard.press('r');
   await pg.screenshot({ path: S + '/d0-ready.png' });
@@ -27,5 +29,6 @@ const { chromium } = require('playwright');
   console.log('score', await pg.evaluate(() => document.querySelector('.score')?.textContent || 'yok'));
   await pg.click('.tabs >> text=Arşiv');
   console.log('archived', await pg.$$eval('.evidence.archived .ev-title strong', n => n.map(x => x.textContent)));
+  console.log('ai answers', await pg.evaluate(() => (document.body.innerText.match(/✨ Gemini/g) || []).length));
   console.log('warns', warns); console.log('errors', errs); await b.close();
 })();

@@ -79,7 +79,7 @@ async function combine(c: Ctx, a: string, b: string) {
 
 async function ask(c: Ctx, suspect: string, question: string) {
   await click(c, '.suspect-tabs button', suspect, 400);
-  await click(c, '.question', question, 1100);
+  await click(c, '.question', question, c.api().flags.aiDialogue ? 1900 : 1100); // Gemini cevabı gelsin
 }
 
 async function settings(c: Ctx, button: string) {
@@ -131,7 +131,14 @@ export const SCENES: Scene[] = [
       await ask(c, 'Elif', 'yetkiniz');
       await ask(c, 'Elif', 'Bu IP');
       scrollTop();
-      await show(c, '.ai-switch', undefined, 1500);
+      if (c.api().flags.aiDialogue) {
+        // anahtar varsa düğmeyi kapat-aç: aynı soru önce vaka dosyasından, sonra Gemini üslubuyla
+        await click(c, '.ai-switch', undefined, 500);
+        await click(c, '.question', 'Bu IP', 1200);
+        await click(c, '.ai-switch', undefined, 500);
+      } else {
+        await show(c, '.ai-switch', undefined, 1500);
+      }
       await tab(c, 'Arşiv');
       await clickIn(c, '.evidence', 'Terminal Ekran', 'Kasaya al', 800);
     },

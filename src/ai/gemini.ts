@@ -21,8 +21,9 @@ export function setGeminiModel(m: string) { try { localStorage.setItem(MODEL_STO
 const factTokens = (s: string) =>
   new Set((s.match(/\d+(?:[.:,]\d+)*|e\d+|10\.0\.\d+\.\d+/gi) || []).map((t) => t.toLowerCase()));
 
-export function passesFactGuard(original: string, generated: string): boolean {
-  const allowed = factTokens(original);
+// context: sorunun kendisi; soruda geçen saat/IP cevapta tekrar edilebilir, yeni bilgi sayılmaz
+export function passesFactGuard(original: string, generated: string, context = ''): boolean {
+  const allowed = factTokens(`${original} ${context}`);
   for (const t of factTokens(generated)) if (!allowed.has(t)) return false;
   return generated.length > 0 && generated.length < original.length * 3 + 200;
 }
@@ -37,7 +38,7 @@ export async function styleAnswer(suspect: Suspect, d: Dialogue, timeoutMs = 700
     `Dedektifin sorusu: "${d.question}"\n` +
     `Vaka dosyasındaki SABİT cevap: "${d.answer}"\n\n` +
     `Kurallar: Bu cevabı karakterin üslubuyla, Türkçe, en fazla 3 cümleyle yeniden söyle. ` +
-    `YENİ BİLGİ, saat, sayı, isim, kanıt veya olay EKLEME; anlamı değiştirme; sadece repliği yaz.`;
+    `YENİ BİLGİ, saat, sayı, isim, kanıt veya olay EKLEME; sabit cevapta geçmeyen hiçbir rakam yazma; anlamı değiştirme; sadece repliği yaz.`;
   const ctrl = new AbortController();
   const timer = setTimeout(() => ctrl.abort(), timeoutMs);
   try {
@@ -53,7 +54,7 @@ export async function styleAnswer(suspect: Suspect, d: Dialogue, timeoutMs = 700
     if (!res.ok) return { text: d.answer, source: 'static', note: `Gemini hata ${res.status}, statik cevap` };
     const data = await res.json();
     const text: string = (data?.candidates?.[0]?.content?.parts || []).map((p: { text?: string }) => p.text || '').join('').trim();
-    if (!passesFactGuard(d.answer, text)) return { text: d.answer, source: 'static', note: 'AI cevabı vaka dışı bilgi içerdi, statik cevap gösterildi' };
+    if (!passesFactGuard(d.answer, text, d.question)) return { text: d.answer, source: 'static', note: 'AI cevabı vaka dışı bilgi içerdi, statik cevap gösterildi' };
     return { text, source: 'ai' };
   } catch {
     return { text: d.answer, source: 'static', note: 'Gemini erişilemedi, statik cevap' };
