@@ -12,7 +12,8 @@ export interface Ctx {
 }
 export interface Scene { title: string; narration: string; run: (c: Ctx) => Promise<void>; hold?: number }
 
-const STEP = 650;
+const STEP = 800;
+const AIM = 750; // imlecin düğmeye süzülme süresi
 
 function find(selector: string, text?: string): HTMLElement | null {
   const all = Array.from(document.querySelectorAll<HTMLElement>(selector));
@@ -29,13 +30,13 @@ async function waitFor(c: Ctx, selector: string, text?: string, timeout = 4000) 
   return null;
 }
 
-async function focus(c: Ctx, el: HTMLElement, ms = 500) {
+// show(): spot ışığı ile vurgular (yavaş). Tıklamalarda kutu yok; yalnızca imleç süzülür.
+async function focus(c: Ctx, el: HTMLElement, ms = 500, spotlight = false) {
   el.scrollIntoView({ block: 'center', behavior: 'smooth' });
-  el.classList.add('director-focus');
-  spotOn(el, ms + 900);
-  setTimeout(() => cursorTo(el), 120); // kaydırma başladıktan sonra imleç süzülür
+  if (spotlight) { el.classList.add('director-focus'); spotOn(el, ms + 600); }
+  setTimeout(() => cursorTo(el), 150); // kaydırma başladıktan sonra imleç süzülür
   await c.wait(ms);
-  el.classList.remove('director-focus');
+  if (spotlight) el.classList.remove('director-focus');
 }
 
 async function click(c: Ctx, selector: string, text?: string, pause = STEP) {
@@ -43,7 +44,7 @@ async function click(c: Ctx, selector: string, text?: string, pause = STEP) {
   await c.gate();
   const el = await waitFor(c, selector, text);
   if (!el) { console.warn('[çekim] bulunamadı:', selector, text); return; }
-  await focus(c, el, 480);
+  await focus(c, el, AIM);
   cursorTo(el); ripple(el);
   el.click();
   await c.wait(pause);
@@ -52,7 +53,7 @@ async function click(c: Ctx, selector: string, text?: string, pause = STEP) {
 async function show(c: Ctx, selector: string, text?: string, ms = 1200) {
   if (c.skipped()) return;
   const el = await waitFor(c, selector, text, 2500);
-  if (el) await focus(c, el, ms);
+  if (el) await focus(c, el, Math.max(ms, 1600), true);
 }
 
 // bir kartın içindeki düğmeye tıkla (ör. "Terminal" kartındaki "Kasaya al")
@@ -62,7 +63,7 @@ async function clickIn(c: Ctx, card: string, cardText: string, button: string, p
   const box = await waitFor(c, card, cardText);
   const el = box && Array.from(box.querySelectorAll<HTMLElement>('button')).find((b) => b.textContent?.includes(button));
   if (!el) { console.warn('[çekim] bulunamadı:', card, cardText, button); return; }
-  await focus(c, el, 480);
+  await focus(c, el, AIM);
   cursorTo(el); ripple(el);
   el.click();
   await c.wait(pause);
