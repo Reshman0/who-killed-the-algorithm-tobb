@@ -168,7 +168,7 @@ input[type=range] { width: 100%; accent-color: var(--accent); }
 .flag { display: flex; gap: .5rem; align-items: center; }
 .field { display: flex; flex-direction: column; gap: .3rem; font-size: .85rem; color: var(--muted); }
 .danger-btn { color: var(--red); }
-.toasts { position: fixed; right: 1rem; bottom: 1rem; z-index: 60; display: flex; flex-direction: column; gap: .5rem; max-width: min(380px, calc(100vw - 2rem)); }
+.toasts { pointer-events: none; position: fixed; right: 1rem; bottom: 1rem; z-index: 60; display: flex; flex-direction: column; gap: .5rem; max-width: min(380px, calc(100vw - 2rem)); }
 .toast { background: var(--panel2); border: 1px solid var(--line); border-left: 4px solid var(--blue); padding: .7rem .9rem; border-radius: 10px; box-shadow: var(--shadow); animation: slide .2s ease-out; font-size: .9rem; }
 .toast.success { border-left-color: var(--green); } .toast.warn { border-left-color: var(--accent); }
 @keyframes slide { from { transform: translateY(10px); opacity: 0; } }
