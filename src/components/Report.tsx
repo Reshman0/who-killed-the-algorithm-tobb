@@ -61,6 +61,14 @@ export function Report({ api }: { api: GameApi }) {
             </ul>
           </div>
         )}
+        {r.crisis3 && (
+          <div className="card crisis-card">
+            <h3>↩ {r.crisis3.title}</h3>
+            <ul className="feedback">
+              {r.crisis3.lines.map((f, i) => <li key={i} className={f.tone}>{f.text}</li>)}
+            </ul>
+          </div>
+        )}
         {r.crisis2 && (
           <div className="card crisis-card">
             <h3>⏳ {r.crisis2.title}</h3>

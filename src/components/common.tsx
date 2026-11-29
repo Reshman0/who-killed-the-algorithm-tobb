@@ -37,7 +37,7 @@ export function EvidenceBody({ e, origin }: { e: Evidence; origin?: string }) {
 
 export function StatusBadge({ e, compact }: { e: Evidence; compact?: boolean }) {
   const s = e.status ?? 'verified';
-  const icon = s === 'verified' ? '✔' : s === 'suspicious' ? '?' : s === 'archived' ? '📦' : '✖';
+  const icon = s === 'verified' ? '✔' : s === 'suspicious' ? '?' : s === 'archived' ? '📦' : s === 'retracted' ? '↩' : '✖';
   return (
     <span className={`status-badge ${s}`} title={e.statusNote ?? STATUS_LABEL[s]}>
       {icon}{!compact && ` ${STATUS_LABEL[s]}`}

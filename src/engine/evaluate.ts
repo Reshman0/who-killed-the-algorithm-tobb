@@ -12,6 +12,7 @@ export interface Evaluation {
   solved: boolean;
   crisis?: { title: string; lines: Feedback[] };
   crisis2?: { title: string; lines: Feedback[] };
+  crisis3?: { title: string; lines: Feedback[] };
 }
 
 // Kanıt olmadan doğru tahmin tam puan alamaz: puanın %65'i kanıt, çıkarım ve kalibrasyona bağlıdır.
@@ -49,7 +50,7 @@ export function evaluate(c: Case, p: Progress, r: SubmittedReport): Evaluation {
   const penalty = Math.min(groupPts, misleading.length * 4 + invalidPicked.length * 5);
   if (invalidPicked.length) {
     const names = invalidPicked.map((id) => c.evidence.find((e) => e.id === id)?.title).join(', ');
-    fb.push({ tone: 'bad', text: `Geçersiz ya da süresi dolmuş delil kanıt sayılmadı (${names}). Geçerliliğini yitirmiş bir kayda dayanmak raporu zayıflatır. −${invalidPicked.length * 5}` });
+    fb.push({ tone: 'bad', text: `Geçersiz, süresi dolmuş ya da geri çekilmiş delil kanıt sayılmadı (${names}). Geçerliliğini yitirmiş bir kayda dayanmak raporu zayıflatır. −${invalidPicked.length * 5}` });
   }
   {
     const names = misleading.map((id) => c.evidence.find((e) => e.id === id)?.title).join(', ');
@@ -124,10 +125,27 @@ export function evaluate(c: Case, p: Progress, r: SubmittedReport): Evaluation {
     crisis2 = { title: 'Kriz 2 · Delil Geçerlilik Süresi', lines };
   }
 
+  // Kriz 3: tanık geri çekilme
+  let crisis3: Evaluation['crisis'];
+  const retracted = c.evidence.filter((e) => e.status === 'retracted');
+  if (retracted.length) {
+    const lines: Feedback[] = retracted.map((e) => ({ tone: 'warn', text: `${e.title} geri çekildi: ${e.statusNote ?? ''}` }));
+    const affected = foundDeductions(c, p).filter((d) => d.evidenceIds.some((id) => retracted.some((e) => e.id === id)));
+    if (affected.length) lines.push({ tone: 'warn', text: `Eski ifadeye dayanan ${affected.length} çıkarımın şüpheli sayıldı ve puana katılmadı: ${affected.map((d) => d.title).join(', ')}.` });
+    const branch = c.dialogues.filter((d) => d.branch);
+    const asked = branch.filter((d) => p.asked.includes(d.id)).length;
+    lines.push({ tone: asked === branch.length ? 'good' : 'warn', text: `Yeni sorgu dalında ${asked}/${branch.length} soru sordun.` });
+    if (r.evidenceIds.some((id) => retracted.some((e) => e.id === id))) lines.push({ tone: 'bad', text: 'Raporun geri çekilen ifadeyi kanıt gösteriyor; bu delil artık tanığın beyanı değil.' });
+    else lines.push({ tone: 'good', text: 'Raporun geri çekilen ifadeye dayanmıyor.' });
+    if (p.deductions.includes('d19')) lines.push({ tone: 'good', text: 'Yeni ifadeyi bağımsız kayıtla (IP tablosu) karşılaştırıp Selin\'in rolünü doğru belirledin: baskı yaptı ama değişikliği yapmadı.' });
+    lines.push({ tone: 'good', text: 'Geri çekilme olayın gerçeğini değiştirmiyor: kök neden yine yanlış yetkilendirme ve ortam karışıklığı; Selin\'in baskısı aceleyi açıklıyor.' });
+    crisis3 = { title: 'Kriz 3 · Tanık Geri Çekilme', lines };
+  }
+
   const solved = causeOk && respOk && groupPts >= 30;
   const grade = score >= 90 ? 'Baş Dedektif' : score >= 70 ? 'Kıdemli Dedektif' : score >= 45 ? 'Dedektif Yardımcısı' : 'Çaylak';
   return {
-    score, max: 100, grade, solved, feedback: fb, crisis, crisis2,
+    score, max: 100, grade, solved, feedback: fb, crisis, crisis2, crisis3,
     breakdown: [
       { label: 'Olay nedeni', got: causePts, max: 25 },
       { label: 'Değişikliği yapan', got: respPts, max: 10 },

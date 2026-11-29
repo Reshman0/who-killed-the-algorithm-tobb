@@ -208,8 +208,9 @@ input[type=range] { width: 100%; accent-color: var(--accent); }
 .evidence.invalid { border-color: rgba(239,107,91,.6); }
 .pin .status-badge { align-self: flex-start; }
 .pin.invalid { background: #e9d6d0; text-decoration: line-through; text-decoration-color: var(--red); }
-.findings li.invalid { opacity: .7; border-color: var(--red); }
-.findings li.invalid strong { text-decoration: line-through; }
+.findings li.invalid, .findings li.archived { opacity: .7; border-color: var(--red); }
+.findings li.invalid strong, .findings li.archived strong { text-decoration: line-through; }
+.findings li.retracted { border-color: #c79bff; background: rgba(199,155,255,.06); border-radius: 0 8px 8px 0; padding: .4rem .6rem; }
 .findings li .status-badge { margin-bottom: .2rem; }
 .warn-text { color: var(--accent); font-size: .88rem; }
 .timeline li.invalid .t-label { text-decoration: line-through; color: var(--muted); }
@@ -255,3 +256,14 @@ details summary { cursor: pointer; }
 .vault-slot.filled { border-style: solid; border-color: var(--green); background: rgba(95,197,138,.06); }
 .field select { width: 100%; background: var(--bg); color: var(--text); border: 1px solid var(--line); border-radius: 10px; padding: .55rem .7rem; font: inherit; }
 @media (max-width: 640px) { .vault-slots { grid-template-columns: 1fr; } .ev-expiry { margin-left: 1rem; } }
+.status-badge.retracted { color: #c79bff; background: rgba(199,155,255,.15); }
+/* Kriz 3 */
+.crisis-banner.c3 { background: rgba(199,155,255,.08); border-color: rgba(199,155,255,.45); }
+.crisis-modal.c3 { border-color: #c79bff; }
+.crisis-modal.c3 .crisis-tag { color: #c79bff; }
+.branch-head { font-size: .82rem; font-weight: 700; color: #c79bff; }
+.question.branch-q { border-color: rgba(199,155,255,.6); background: rgba(199,155,255,.07); }
+.exchange.branch .bubble.a { border-color: rgba(199,155,255,.6); }
+.exchange.retracted .bubble.a { text-decoration: line-through; text-decoration-color: rgba(199,155,255,.8); opacity: .7; }
+.badge.new-branch { background: #c79bff; color: #1a1030; margin-left: auto; }
+.findings li .status-badge.retracted + strong { text-decoration: none; }

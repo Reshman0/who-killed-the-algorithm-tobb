@@ -23,7 +23,7 @@ export function Timeline({ api }: { api: GameApi }) {
               <span className="t-time">{t.time}</span>
               <span className="t-dot" />
               <span className="t-label">{k ? t.label : '??? — bu anı aydınlatacak delil henüz bulunmadı'}</span>
-              {k && <small className="t-src">{ev?.title}{invalid && ` · ✖ ${ev?.status === 'archived' ? 'Arşivlendi' : 'Geçersiz'}: ${ev?.statusNote}`}</small>}
+              {k && <small className="t-src">{ev?.title}{invalid && ` · ✖ ${ev?.status === 'archived' ? 'Arşivlendi' : ev?.status === 'retracted' ? 'Geri çekildi' : 'Geçersiz'}: ${ev?.statusNote}`}</small>}
             </li>
           );
         })}

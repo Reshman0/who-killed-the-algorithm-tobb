@@ -17,6 +17,7 @@ GDG on Campus TOBB ETÜ · Build with AI: Product & Crisis Hackathon · Senaryo 
 | İlerlemeyi sıfırla | Ayarlar → "İlerlemeyi sıfırla" |
 | Kriz 2 süre (jüri demo) | Ayarlar → "Delil geçerlilik süresi" → 1 dakika, veya `?ttl=1` (hatta `?ttl=0.1` = 6 sn) |
 | Kriz 2 kanıt kasası | Arşiv → süreli delilde "🔒 Kasaya al" (en fazla 3) |
+| Kriz 3'ü hemen tetikle | Ayarlar → "Kriz 3'ü şimdi tetikle" veya `?crisis3=now` |
 | W-K8 JSON güncellemesi | Arşiv → "📥 Yeni vaka verisi (JSON)" → "Örnek güncelleme v2" veya "Hatalı örnek"; dosya seç / yapıştır da olur |
 | W-K4 aynı kaynak | Pano'da `Slack Mesajı + İfade: Elif "Prod'a dokunmadım"` birleştir |
 | Küçük kriz bayrakları | Ayarlar veya `?noflags=wk4SameSource,wk8JsonUpdate` |
@@ -47,6 +48,7 @@ src/
   config/flags.ts       Feature flag sistemi (varsayılan < localStorage < URL)
   crisis/crisis1.ts     Kriz 1 katmanı: temel vakanın üstüne uygulanan saf fonksiyon
   crisis/crisis2.ts     Kriz 2: süreli deliller, arşivleme ve kanıt kasası
+  crisis/crisis3.ts     Kriz 3: tanık geri çekilme, yeni sorgu dalı ve etkilenen çıkarımlar
   crisis/wk4.ts         W-K4: delil kökeni, bağımsız doğrulama sayısı, aynı kaynak tespiti
   engine/caseUpdate.ts  W-K8: JSON yama/tam vaka doğrulama ve birleştirme (ya hep ya hiç)
 public/samples/         W-K8 örnek güncelleme dosyaları (geçerli v2 ve bilerek hatalı)
@@ -99,6 +101,20 @@ npx firebase-tools deploy --only hosting --project who-killed-the-algorithm-tobb
 5. **Her durumda çözülebilirlik:** Doğru çözümün dört kanıt grubunun her birinde süresiz en az bir delil var (IP tablosu, toplantı notu, kart kaydı, Elif'in ifadesi). Uçtan uca test, süreli deliller dolduktan sonra yalnızca süresiz delillerle vakanın çözüldüğünü doğruluyor.
 6. **Sonuç ekranı:** "Kriz 2 · Delil Geçerlilik Süresi" kartı kasada korunan delilleri, arşivlenenleri, raporun arşivlenmiş delile dayanıp dayanmadığını ve vakanın neden hâlâ çözülebilir olduğunu gerekçeli olarak açıklar.
 7. **Geriye dönük tutarlılık:** `crisis2` bayrağı kapatılınca tüm deliller eski durumuna döner; kasa ve sayaç kayıtları ilerlemede durur ama etkisizdir. Kriz 1 geçersizliği her zaman önceliklidir.
+
+### Kriz 3 — Tanık Geri Çekilme
+
+**İstenen:** Soruşturmanın ortasında bir şüpheli önceki ifadesini geri çeker ve yeni bir beyanda bulunur. Şüpheli için yeni bir diyalog dalı açılmalı; eski ifadeye dayanarak kurulan çıkarımlar ve bağlantılar otomatik olarak "etkilenmiş / şüpheli" uyarısı almalı.
+
+**Çözüm:**
+
+1. **Kriz katmanı (`src/crisis/crisis3.ts`):** Selin Aydın "08:30–09:00 toplantı odasındaydım" ifadesini (e13) geri çeker. Yeni beyanı: 08:38'de Elif'in masasına gidip "testi hemen bitir" diye baskı yaptı, 08:45'te provaya döndü. `applyCrisis3(base, revealed)` saf fonksiyondur. Olayın gerçeği değişmez: Selin baskı yaptı ama değişikliği yapmadı.
+2. **Yeni durum `retracted` (Geri çekildi):** Eski ifade silinmez; arşivde "↩ Geri çekildi" rozeti ve gerekçesiyle görünür. Eski sorgu cevabı sorgu odasında üstü çizili ve "Bu ifade sonradan GERİ ÇEKİLDİ" notuyla kalır. Şüpheli kartında "İfadesini değiştirdi" etiketi ve güncellenmiş beyan görünür.
+3. **Otomatik uyarı:** Eski ifadeye dayanan her çıkarım (ör. "Selin'in cihazı ağda bile yok", "Selin'in motivi var, erişimi yok") panoda anında "⚠️ Geri çekilen ifadeye dayanıyor: etkilendi, şüpheli" etiketi alır. Bu çıkarımlar artık kimseyi aklamaz (Selin "Belirsiz"e döner) ve pano puanına sayılmaz. Bildirim penceresi etkilenen çıkarımları adıyla listeler, üstte kalıcı şerit kalır.
+4. **Yeni sorgu dalı:** Selin'in sekmesinde "YENİ DAL" rozeti ve mor renkli 3 yeni soru açılır. İlk soru yeni ifadeyi (e17) açar, diğer ikisi ona bağlıdır. Yeni ifadeyle üç yeni çıkarım kurulabilir: baskı ile acele deneme (e17 + Slack), Selin'in kendi "deneme yapmayın" kuralıyla çelişki (e17 + e-posta) ve "baskı yaptı ama değişikliği yapmadı" (e17 + IP tablosu, Selin'i bağımsız kayıtla yeniden aklar).
+5. **Tetikleme:** Oyunun ortasında otomatik gelir (eski ifadeye dayanan bir çıkarım kurulunca ya da 8 soru sorulunca). Demo için Ayarlar'dan veya `?crisis3=now` ile anında tetiklenir.
+6. **Sonuç ekranı:** "Kriz 3 · Tanık Geri Çekilme" kartı geri çekilen ifadeyi, puana katılmayan çıkarımları, yeni dalda kaç soru sorulduğunu, raporun eski ifadeye dayanıp dayanmadığını ve Selin'in rolünün doğru belirlenip belirlenmediğini açıklar.
+7. **Geriye dönük tutarlılık:** `crisis3` bayrağı kapatılınca ifade, sorular ve çıkarımlar eski hâline döner. Kriz 1 ve Kriz 2 ile birlikte çalışır; beş uçtan uca senaryo (tam çözüm, Kriz 1, Kriz 2, Kriz 3, küçük krizler) hatasız geçer.
 
 ### Küçük Kriz W-K4 — Aynı kaynaktan iki delil (Orta, +4)
 

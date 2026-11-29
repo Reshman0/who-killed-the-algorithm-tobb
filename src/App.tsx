@@ -13,6 +13,8 @@ import { Settings } from './components/Settings';
 import { Toasts, type Toast } from './components/Toasts';
 import { applyCrisis1, shouldRevealCrisis1 } from './crisis/crisis1';
 import { applyWK4 } from './crisis/wk4';
+import { applyCrisis3, shouldRevealCrisis3 } from './crisis/crisis3';
+import { Crisis3Banner, Crisis3Modal } from './components/Crisis3';
 import { EXPIRING, applyCrisis2, getTtlMinutes } from './crisis/crisis2';
 import { CrisisBanner, CrisisModal } from './components/Crisis1';
 import { CaseUpdate } from './components/CaseUpdate';
@@ -20,10 +22,11 @@ import { applyCaseUpdate, loadCaseOverride, saveCaseOverride } from './engine/ca
 import { reconcile } from './engine/state';
 
 // Kriz katmanları temel vaka dosyasının üstüne bayrakla uygulanır; temel veri hiç değiştirilmez.
-function buildCase(base: Case, flags: Flags, crisis1Revealed: boolean, c2?: { p: Progress; now: number; ttl: number }): Case {
+function buildCase(base: Case, flags: Flags, crisis1Revealed: boolean, c2?: { p: Progress; now: number; ttl: number }, crisis3Revealed = false): Case {
   let x = base;
   if (flags.wk4SameSource) x = applyWK4(x);
   if (flags.crisis1) x = applyCrisis1(x, crisis1Revealed);
+  if (flags.crisis3) x = applyCrisis3(x, crisis3Revealed);
   if (flags.crisis2 && c2) x = applyCrisis2(x, c2.p, c2.now, c2.ttl);
   return x;
 }
@@ -65,7 +68,7 @@ export default function App() {
     const t = setInterval(() => setNow(Date.now()), 1000);
     return () => clearInterval(t);
   }, [flags.crisis2]);
-  const c = useMemo<Case>(() => buildCase(base, flags, !!p.crisis1Revealed, { p, now, ttl }), [base, flags, p, now, ttl]);
+  const c = useMemo<Case>(() => buildCase(base, flags, !!p.crisis1Revealed, { p, now, ttl }, !!p.crisis3Revealed), [base, flags, p, now, ttl]);
   const [updateOpen, setUpdateOpen] = useState(false);
   const [tab, setTab] = useState<Tab>('case');
   const [settingsOpen, setSettingsOpen] = useState(false);
@@ -113,11 +116,26 @@ export default function App() {
     return () => clearTimeout(t);
   }, [flags.crisis1, p, revealCrisis1]);
 
+  // Kriz 3: tanık geri çekilme — oyunun ortasında otomatik, ?crisis3=now ile demo
+  const revealCrisis3 = useCallback(() => {
+    setP((prev) => (prev.crisis3Revealed ? prev : {
+      ...prev, crisis3Revealed: true, crisis3Seen: false,
+      unlocked: prev.unlocked.includes('e13') ? prev.unlocked : [...prev.unlocked, 'e13'],
+    }));
+  }, []);
+  useEffect(() => {
+    if (!flags.crisis3 || p.crisis3Revealed) return;
+    if (new URLSearchParams(window.location.search).get('crisis3') === 'now') { revealCrisis3(); return; }
+    if (!shouldRevealCrisis3(p)) return;
+    const t = setTimeout(revealCrisis3, 1800);
+    return () => clearTimeout(t);
+  }, [flags.crisis3, p, revealCrisis3]);
+
   // W-K8: oyun ortasında JSON ile vaka güncellemesi. Ya hep ya hiç; ilerleme kimliklerle korunur.
   const applyUpdate = (raw: unknown) => {
     const res = applyCaseUpdate(base, raw);
     if (!res.ok) { toast('Vaka güncellemesi reddedildi; oyun değişmedi.', 'warn'); return res; }
-    const next = reconcile(buildCase(res.merged, flags, !!p.crisis1Revealed), p);
+    const next = reconcile(buildCase(res.merged, flags, !!p.crisis1Revealed, undefined, !!p.crisis3Revealed), p);
     const lost = p.unlocked.length - next.unlocked.length + p.deductions.length - next.deductions.length + p.asked.length - next.asked.length;
     setBase(res.merged);
     saveCaseOverride(res.merged, res.merged.id);
@@ -130,7 +148,7 @@ export default function App() {
   const revertCase = () => {
     saveCaseOverride(null, case001.id);
     setBase(case001);
-    setP((prev) => reconcile(buildCase(case001, flags, !!prev.crisis1Revealed), prev));
+    setP((prev) => reconcile(buildCase(case001, flags, !!prev.crisis1Revealed, undefined, !!prev.crisis3Revealed), prev));
     toast('Orijinal vaka (v1) geri yüklendi; ilerlemen korundu.');
   };
   const openCaseUpdate = useMemo(() => (flags.wk8JsonUpdate ? () => setUpdateOpen(true) : undefined), [flags.wk8JsonUpdate]);
@@ -200,6 +218,7 @@ export default function App() {
 
       <main className="content">
         {flags.crisis1 && p.crisis1Revealed && <CrisisBanner api={api} />}
+        {flags.crisis3 && p.crisis3Revealed && <Crisis3Banner api={api} />}
         {tab === 'case' && <CaseView api={api} />}
         {tab === 'archive' && <Archive api={api} />}
         {tab === 'interrogate' && <Interrogation api={api} />}
@@ -223,11 +242,15 @@ export default function App() {
           ttl={flags.crisis2 ? ttl : undefined}
           onTtl={setTtl}
           onCaseUpdate={openCaseUpdate && (() => { setSettingsOpen(false); setUpdateOpen(true); })}
+          onCrisis3={flags.crisis3 && !p.crisis3Revealed ? () => { revealCrisis3(); setSettingsOpen(false); } : undefined}
           onCrisis1={flags.crisis1 && !p.crisis1Revealed ? () => { revealCrisis1(); setSettingsOpen(false); } : undefined}
         />
       )}
       {updateOpen && flags.wk8JsonUpdate && (
         <CaseUpdate base={base} isOverride={base !== case001} onApply={applyUpdate} onRevert={revertCase} onClose={() => setUpdateOpen(false)} />
+      )}
+      {flags.crisis3 && p.crisis3Revealed && !p.crisis3Seen && (!flags.crisis1 || !p.crisis1Revealed || p.crisis1Seen) && (
+        <Crisis3Modal api={api} onClose={() => update((x) => ({ ...x, crisis3Seen: true }))} />
       )}
       {flags.crisis1 && p.crisis1Revealed && !p.crisis1Seen && (
         <CrisisModal api={api} onClose={() => update((x) => ({ ...x, crisis1Seen: true }))} />

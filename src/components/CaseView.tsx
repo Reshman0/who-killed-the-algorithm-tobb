@@ -34,6 +34,7 @@ export function CaseView({ api }: { api: GameApi }) {
                   <strong>{s.name}</strong>
                   <small>{s.role}</small>
                 </div>
+                {s.retracted && <span className="status-badge retracted">↩ İfadesini değiştirdi</span>}
                 <span className={`status ${st}`}>{st === 'cleared' ? 'Aklandı' : st === 'implicated' ? 'Şüpheli' : 'Belirsiz'}</span>
               </div>
               <p>{s.profile}</p>

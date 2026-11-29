@@ -35,6 +35,7 @@ export function Interrogation({ api }: { api: GameApi }) {
             <button key={x.id} className={x.id === sid ? 'active' : ''} onClick={() => setSid(x.id)}>
               <span className="avatar sm">{x.avatar}</span>
               <span><strong>{x.name.split(' ')[0]}</strong><small>{x.role}</small></span>
+              {x.retracted && <span className="badge new-branch">YENİ DAL</span>}
               <span className="count">{n}/{c.dialogues.filter((d) => d.suspectId === x.id).length}</span>
             </button>
           );
@@ -47,9 +48,10 @@ export function Interrogation({ api }: { api: GameApi }) {
         </div>
         <div className="chat">
           {qs.filter((d) => p.asked.includes(d.id)).map((d) => {
+            const isNew = !!d.branch;
             const l = lines[d.id] ?? { q: d.question, a: d.answer, source: 'static' as const };
             return (
-              <div key={d.id} className="exchange">
+              <div key={d.id} className={`exchange ${d.retracted ? 'retracted' : ''} ${isNew ? 'branch' : ''}`}>
                 <div className="bubble q">🕵️ {l.q}</div>
                 <div className="bubble a">
                   {l.loading ? <span className="typing">{s.name.split(' ')[0]} düşünüyor…</span> : <>{s.avatar} {l.a}</>}
@@ -58,6 +60,8 @@ export function Interrogation({ api }: { api: GameApi }) {
                       {l.source === 'ai' ? '✨ Gemini üslubu · gerçek koruması geçti' : '📁 Vaka dosyası'}
                       {l.note && ` · ${l.note}`}
                       {d.unlocks?.length ? ` · 🔓 ${d.unlocks.length} delil açıldı` : ''}
+                      {d.retracted && ' · ↩ Bu ifade sonradan GERİ ÇEKİLDİ'}
+                      {isNew && ' · 🔀 Yeni sorgu dalı'}
                     </div>
                   )}
                 </div>
@@ -67,11 +71,12 @@ export function Interrogation({ api }: { api: GameApi }) {
           {p.asked.filter((q) => qs.some((d) => d.id === q)).length === 0 && <p className="muted center">Aşağıdan bir soru seç.</p>}
         </div>
         <div className="questions">
-          {qs.map((d) => {
+          {qs.some((d) => d.branch) && <div className="branch-head">🔀 Yeni sorgu dalı: {s.name.split(' ')[0]} ifadesini geri çekti</div>}
+          {[...qs.filter((d) => d.branch), ...qs.filter((d) => !d.branch)].map((d) => {
             const missing = (d.requires ?? []).filter((id) => !has(id));
             const asked = p.asked.includes(d.id);
             return (
-              <button key={d.id} className={`question ${asked ? 'asked' : ''}`} disabled={missing.length > 0} onClick={() => ask(d)}>
+              <button key={d.id} className={`question ${asked ? 'asked' : ''} ${d.branch ? 'branch-q' : ''}`} disabled={missing.length > 0} onClick={() => ask(d)}>
                 {missing.length > 0 ? `🔒 Önce ilgili delili bul: ${missing.map((m) => c.evidence.find((e) => e.id === m)?.title).join(', ')}` : `${asked ? '↻' : '❓'} ${d.question}`}
               </button>
             );

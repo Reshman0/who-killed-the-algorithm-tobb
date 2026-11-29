@@ -16,6 +16,8 @@ export interface Progress {
   crisis1Seen?: boolean; // oyuncu kriz bildirimini gördü mü
   evidenceClock?: Record<string, number>; // Kriz 2: delilin ilk erişilebilir olduğu an
   vault?: string[]; // Kriz 2: kanıt kasasındaki deliller
+  crisis3Revealed?: boolean;
+  crisis3Seen?: boolean;
   startedAt: number;
 }
 
@@ -77,6 +79,16 @@ export function findDeduction(c: Case, a: string, b: string): Deduction | undefi
 export const evStatus = (c: Case, id: string) => c.evidence.find((e) => e.id === id)?.status ?? 'verified';
 // Geçersiz delile dayanan çıkarım artık kanıt değeri taşımaz.
 export const deductionInvalid = (c: Case, d: Deduction) => d.evidenceIds.some((id) => isVoid(evStatus(c, id)));
+// Neden geçersiz: Kriz 1 geçersiz, Kriz 2 süresi dolmuş, Kriz 3 geri çekilen ifade
+export const voidReason = (c: Case, d: Deduction) => {
+  const s = d.evidenceIds.map((id) => evStatus(c, id));
+  return s.includes('retracted') ? 'retracted' : s.includes('invalid') ? 'invalid' : s.includes('archived') ? 'archived' : null;
+};
+export const VOID_TEXT = {
+  invalid: '✖ Geçersiz delile dayanıyor',
+  archived: '📦 Süresi dolmuş delile dayanıyor',
+  retracted: '⚠️ Geri çekilen ifadeye dayanıyor: etkilendi, şüpheli',
+} as const;
 export const deductionSuspicious = (c: Case, d: Deduction) => !deductionInvalid(c, d) && d.evidenceIds.some((id) => evStatus(c, id) === 'suspicious');
 export const foundDeductions = (c: Case, p: Progress) => c.deductions.filter((d) => p.deductions.includes(d.id));
 export const validFoundDeductions = (c: Case, p: Progress) => foundDeductions(c, p).filter((d) => !deductionInvalid(c, d));

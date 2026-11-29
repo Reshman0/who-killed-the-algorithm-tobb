@@ -17,7 +17,7 @@ export const DEFAULT_FLAGS: Flags = {
   wk8JsonUpdate: true,
   crisis1: true,
   crisis2: true,
-  crisis3: false,
+  crisis3: true,
 };
 
 export const FLAG_LABELS: Record<keyof Flags, string> = {
@@ -27,7 +27,7 @@ export const FLAG_LABELS: Record<keyof Flags, string> = {
   wk8JsonUpdate: 'W-K8 JSON ile vaka güncelleme',
   crisis1: 'Kriz 1 (W-B1)',
   crisis2: 'Kriz 2 (süre + kasa)',
-  crisis3: 'Kriz 3',
+  crisis3: 'Kriz 3 (tanık geri çekilme)',
 };
 
 const KEY = 'wkta.flags';

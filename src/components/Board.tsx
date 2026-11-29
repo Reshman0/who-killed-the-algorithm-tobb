@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import type { GameApi } from '../App';
-import { availableEvidence, deductionInvalid, deductionSuspicious, findDeduction, isAvailable, pairKey } from '../engine/state';
+import { VOID_TEXT, voidReason, availableEvidence, deductionInvalid, deductionSuspicious, findDeduction, isAvailable, pairKey } from '../engine/state';
 import { CATEGORY, StatusBadge, fmtTime } from './common';
 import { ExpiryChip } from './Vault';
 import { independence, originLabel } from '../crisis/wk4';
@@ -100,7 +100,7 @@ export function Board({ api }: { api: GameApi }) {
                 {(() => {
                   const d = last.dId ? c.deductions.find((x) => x.id === last.dId) : undefined;
                   const w = !d ? undefined : deductionInvalid(c, d)
-                    ? '⚠️ Bu çıkarım geçersiz ya da süresi dolmuş bir delile dayanıyor; final raporunda kanıt sayılmaz.'
+                    ? `${VOID_TEXT[voidReason(c, d)!]}. Bu çıkarım final raporunda kanıt sayılmaz.`
                     : deductionSuspicious(c, d) ? '⚠️ Şüpheli (doğrulanmamış) bir delile dayanıyor; bağımsız bir kayıtla destekle.' : undefined;
                   return <>
                     {w && <p className="warn-text">{w}</p>}
@@ -116,8 +116,8 @@ export function Board({ api }: { api: GameApi }) {
             {found.length === 0 && <p className="muted">Henüz bağlantı yok.</p>}
             <ul className="findings">
               {found.map((d) => (
-                <li key={d.id} className={`${d.kind} ${deductionInvalid(c, d) ? 'invalid' : ''}`}>
-                  {deductionInvalid(c, d) && <span className="status-badge invalid">✖ Geçersiz/süresi dolmuş delile dayanıyor</span>}
+                <li key={d.id} className={`${d.kind} ${voidReason(c, d) ?? ''}`}>
+                  {voidReason(c, d) && <span className={`status-badge ${voidReason(c, d)}`}>{VOID_TEXT[voidReason(c, d)!]}</span>}
                   {deductionSuspicious(c, d) && <span className="status-badge suspicious">? Doğrulanmamış delil içeriyor</span>}
                   <strong>{d.kind === 'contradiction' ? '⚡' : '🔗'} {d.title}</strong>
                   <p>{d.finding}</p>

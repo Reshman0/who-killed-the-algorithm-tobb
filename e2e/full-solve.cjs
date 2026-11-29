@@ -11,8 +11,11 @@ const { chromium } = require('playwright');
     for (const q of await pg.$$('.question:not([disabled])')) await q.click();
   }
   await pg.screenshot({ path: S + '/2sorgu.png', fullPage: true });
-  const modal = await pg.waitForSelector('.crisis-modal', { timeout: 4000 }).catch(() => null);
-  if (modal) await pg.click('.crisis-modal >> text=Delilleri gör');
+  // Kriz bildirimlerini (Kriz 1 ve Kriz 3) kapat
+  for (let i = 0; i < 2; i++) {
+    const modal = await pg.waitForSelector('.crisis-modal', { timeout: 4000 }).catch(() => null);
+    if (modal) await pg.click('.crisis-modal .row button:nth-child(2)');
+  }
   await pg.click('.tabs >> text=Pano');
   const pairs = [['Yapılandırma Değişiklik Logu', 'Kartlı Giriş Kayıtları'], ['Yapılandırma Değişiklik Logu', 'IP / Cihaz Atama Tablosu'], ['Toplantı Notu: A/B Testi', 'E-posta: Token Hatırlatma'], ['Slack Mesajı #veri-ekibi', 'Terminal Ekran Görüntüsü'], ['Kartlı Giriş Kayıtları', 'VPN Oturum Kaydı'], ['Ne olursa olsun', 'Deploy Kaydı v4.2.0']];
   for (const [a, c] of pairs) { await pg.click(`.pin:has-text("${a}")`); await pg.click(`.pin:has-text("${c}")`); await pg.click('text=🔗 Birleştir'); }

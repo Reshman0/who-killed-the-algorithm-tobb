@@ -12,12 +12,13 @@ export interface Suspect {
   profile: string;
   style: string; // konuşma üslubu (AI diyalog tonu için)
   alibi: string;
+  retracted?: boolean; // Kriz 3: ifadesini geri çekti
 }
 
-export type EvidenceStatus = 'verified' | 'suspicious' | 'invalid' | 'archived';
-export const STATUS_LABEL: Record<EvidenceStatus, string> = { verified: 'Doğrulandı', suspicious: 'Şüpheli', invalid: 'Geçersiz', archived: 'Arşivlendi' };
+export type EvidenceStatus = 'verified' | 'suspicious' | 'invalid' | 'archived' | 'retracted';
+export const STATUS_LABEL: Record<EvidenceStatus, string> = { verified: 'Doğrulandı', suspicious: 'Şüpheli', invalid: 'Geçersiz', archived: 'Arşivlendi', retracted: 'Geri çekildi' };
 // Kanıt değeri olmayan durumlar: geçersiz (Kriz 1) ya da süresi dolup arşivlenmiş (Kriz 2)
-export const isVoid = (s?: EvidenceStatus) => s === 'invalid' || s === 'archived';
+export const isVoid = (s?: EvidenceStatus) => s === 'invalid' || s === 'archived' || s === 'retracted';
 
 export interface Evidence {
   id: string;
@@ -42,6 +43,8 @@ export interface Dialogue {
   answer: string;
   unlocks?: string[]; // açılan evidence id'leri
   requires?: string[]; // bu soru için önce bulunması gereken evidence id'leri
+  branch?: string; // Kriz 3: yeni sorgu dalı
+  retracted?: boolean; // Kriz 3: bu cevap sonradan geri çekildi
 }
 
 export interface Deduction {

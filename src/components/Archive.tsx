@@ -52,7 +52,7 @@ export function Archive({ api }: { api: GameApi }) {
         </div>
         <div className="chips">
           <span className="muted small">Durum:</span>
-          {(['all', 'verified', 'suspicious', 'invalid', 'archived'] as const).map((k) => (
+          {(['all', 'verified', 'suspicious', 'invalid', 'archived', 'retracted'] as const).map((k) => (
             <button key={k} className={st === k ? 'chip active' : 'chip'} onClick={() => setSt(k)}>{k === 'all' ? 'Tümü' : STATUS_LABEL[k]}</button>
           ))}
         </div>

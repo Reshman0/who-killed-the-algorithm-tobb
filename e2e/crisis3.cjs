@@ -1,0 +1,41 @@
+// Kriz 3: tanık geri çekilme — eski ifadeye dayanan çıkarımlar uyarı alır, yeni sorgu dalı çalışır
+const { chromium } = require('playwright');
+(async () => {
+  const S = process.argv[2] || '.';
+  const BASE = (process.env.BASE_URL || 'http://localhost:4173') + '/';
+  const b = await chromium.launch(); const pg = await b.newPage({ viewport: { width: 1280, height: 900 } });
+  const errs = []; pg.on('pageerror', e => errs.push(e.message)); pg.on('console', m => m.type() === 'error' && errs.push(m.text()));
+  await pg.goto(BASE + '?noflags=crisis1');
+  await pg.click('.tabs >> text=Sorgu');
+  await pg.click('.suspect-tabs >> text=Selin'); await pg.click('.question >> nth=1');
+  await pg.click('.suspect-tabs >> text=Deniz'); await pg.click('.question >> nth=2');
+  await pg.click('.tabs >> text=Pano');
+  await pg.click('.pin:has-text("Selin\'in Toplantı")'); await pg.click('.pin:has-text("IP / Cihaz")'); await pg.click('text=🔗 Birleştir');
+  await pg.waitForSelector('.crisis-modal.c3', { timeout: 5000 });
+  console.log('modal:', (await pg.textContent('.crisis-modal.c3 .crisis-list')).replace(/\s+/g, ' ').slice(0, 220));
+  await pg.screenshot({ path: S + '/z1-modal.png' });
+  await pg.click('.crisis-modal >> text=Etkilenen bağlantılar');
+  console.log('affected badge:', await pg.textContent('.findings li.retracted .status-badge'));
+  await pg.screenshot({ path: S + '/z2-board.png', fullPage: true });
+  await pg.click('.tabs >> text=Sorgu'); await pg.click('.suspect-tabs >> text=Selin');
+  console.log('branch head:', await pg.textContent('.branch-head'));
+  for (let i = 0; i < 3; i++) await pg.click('.question.branch-q:not(.asked) >> nth=0');
+  console.log('retracted old answer shown:', await pg.isVisible('.exchange.retracted'));
+  await pg.screenshot({ path: S + '/z3-branch.png', fullPage: true });
+  await pg.click('.tabs >> text=Pano');
+  await pg.click('.pin:has-text("Revize İfade")'); await pg.click('.pin:has-text("IP / Cihaz")'); await pg.click('text=🔗 Birleştir');
+  console.log('new deduction:', await pg.textContent('.combine .result strong'));
+  await pg.click('.tabs >> text=Vaka');
+  console.log('selin status:', await pg.textContent('.suspect:has-text("Selin") .status'), '|', await pg.textContent('.suspect:has-text("Selin") .status-badge'));
+  await pg.click('.tabs >> text=Rapor');
+  await pg.click('text=Yanlış yetkilendirme + kazara'); await pg.click('.chip:has-text("Elif")');
+  for (const t of ['IP / Cihaz', 'Kartlı Giriş', 'Selin\'in Toplantı']) await pg.click(`.option:has-text("${t}")`);
+  await pg.click('text=Raporu sun');
+  console.log('score:', await pg.textContent('.score'));
+  console.log('c3 card:', (await pg.textContent('.crisis-card:has-text("Tanık")')).replace(/\s+/g, ' ').slice(0, 400));
+  await pg.screenshot({ path: S + '/z4-report.png', fullPage: true });
+  // Bayrak kapalı → eski ifade normal
+  const p2 = await b.newPage(); await p2.goto(BASE + '?noflags=crisis3'); await p2.click('.tabs >> text=Sorgu'); await p2.click('.suspect-tabs >> text=Selin');
+  console.log('flag off branch:', await p2.isVisible('.branch-head'));
+  console.log('errors', errs); await b.close();
+})();

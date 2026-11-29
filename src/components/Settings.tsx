@@ -3,9 +3,9 @@ import { FLAG_LABELS, type Flags } from '../config/flags';
 import { TTL_OPTIONS, setTtlMinutes } from '../crisis/crisis2';
 import { getGeminiKey, getGeminiModel, setGeminiKey, setGeminiModel } from '../ai/gemini';
 
-interface Props { flags: Flags; setFlags: (f: Flags) => void; onClose: () => void; onReset: () => void; onCrisis1?: () => void; onCaseUpdate?: () => void; ttl?: number; onTtl?: (m: number) => void }
+interface Props { flags: Flags; setFlags: (f: Flags) => void; onClose: () => void; onReset: () => void; onCrisis1?: () => void; onCaseUpdate?: () => void; onCrisis3?: () => void; ttl?: number; onTtl?: (m: number) => void }
 
-export function Settings({ flags, setFlags, onClose, onReset, onCrisis1, onCaseUpdate, ttl, onTtl }: Props) {
+export function Settings({ flags, setFlags, onClose, onReset, onCrisis1, onCaseUpdate, onCrisis3, ttl, onTtl }: Props) {
   const [key, setKey] = useState(getGeminiKey());
   const [model, setModel] = useState(getGeminiModel());
   const save = () => { setGeminiKey(key); setGeminiModel(model); onClose(); };
@@ -32,6 +32,7 @@ export function Settings({ flags, setFlags, onClose, onReset, onCrisis1, onCaseU
           </label>
         )}
         {onCaseUpdate && <button onClick={onCaseUpdate}>📥 Vaka güncellemesi yükle (JSON)</button>}
+        {onCrisis3 && <button onClick={onCrisis3}>🚨 Kriz 3'ü şimdi tetikle: tanık ifadesini geri çeksin (demo)</button>}
         {onCrisis1 && (
           <button onClick={onCrisis1}>🚨 Kriz 1'i şimdi tetikle (demo)</button>
         )}
