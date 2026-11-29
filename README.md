@@ -21,6 +21,7 @@ GDG on Campus TOBB ETÜ · Build with AI: Product & Crisis Hackathon · Senaryo 
 | W-K8 JSON güncellemesi | Arşiv → "📥 Yeni vaka verisi (JSON)" → "Örnek güncelleme v2" veya "Hatalı örnek"; dosya seç / yapıştır da olur |
 | W-K4 aynı kaynak | Pano'da `Slack Mesajı + İfade: Elif "Prod'a dokunmadım"` birleştir |
 | Noir tema aç/kapat | Ayarlar → "Noir dedektif teması" veya `?noflags=noirTheme` |
+| Çekim modu (demo videosu) | Klavyede **R** → **Enter**: ilerleme sıfırlanır, 10 sahne Türkçe seslendirme (tarayıcı TTS) ve altyazıyla ~2 dakikada otomatik oynar. Boşluk duraklat, → sonraki sahne, Esc çık. `?noflags=directorMode` ile kapanır |
 | Küçük kriz bayrakları | Ayarlar veya `?noflags=wk4SameSource,wk8JsonUpdate` |
 
 **Örnek çözüm yolu:** Sorgu → Okan'a 3 soru, Elif'e 3 soru, Deniz'e "10.0.4.23 kime ait?" → Pano'da `Config Logu + Kart Kayıtları`, `Config Logu + IP Tablosu`, `Toplantı Notu + Token E-postası`, `Slack + Terminal` → Rapor'da "Yanlış yetkilendirme + kazara üretim değişikliği", Elif, ilgili deliller.

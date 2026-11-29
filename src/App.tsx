@@ -18,6 +18,7 @@ import { Crisis3Banner, Crisis3Modal } from './components/Crisis3';
 import { EXPIRING, applyCrisis2, getTtlMinutes } from './crisis/crisis2';
 import { CrisisBanner, CrisisModal } from './components/Crisis1';
 import { CaseUpdate } from './components/CaseUpdate';
+import { Director } from './director/Director';
 import { applyCaseUpdate, loadCaseOverride, saveCaseOverride } from './engine/caseUpdate';
 import { reconcile } from './engine/state';
 
@@ -254,6 +255,19 @@ export default function App() {
       )}
       {flags.crisis1 && p.crisis1Revealed && !p.crisis1Seen && (
         <CrisisModal api={api} onClose={() => update((x) => ({ ...x, crisis1Seen: true }))} />
+      )}
+      {flags.directorMode && (
+        <Director api={api} controls={{
+          prepare: () => {
+            saveCaseOverride(null, case001.id);
+            setBase(case001);
+            setP(newProgress(case001));
+            setFlags((f) => ({ ...f, aiDialogue: false, crisis1: true, crisis2: true, crisis3: true, wk4SameSource: true, wk8JsonUpdate: true, noirTheme: true, hints: true }));
+            setTtl(0.5); // süreli deliller videoya sığsın (kalıcı ayarı değiştirmez)
+            setSettingsOpen(false); setUpdateOpen(false);
+            go('case');
+          },
+        }} />
       )}
       <Toasts items={toasts} />
     </div>

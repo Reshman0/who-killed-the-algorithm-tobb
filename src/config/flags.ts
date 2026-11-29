@@ -3,7 +3,8 @@
 export interface Flags {
   aiDialogue: boolean; // Gemini ile şüpheli üslubunda diyalog (kapalıysa statik vaka dosyası cevabı)
   hints: boolean; // panoda ipucu butonu
-  noirTheme: boolean; // Noir dedektif masası teması (kapalıyken eski koyu tema)
+  noirTheme: boolean;
+  directorMode: boolean; // R tuşuyla açılan çekim modu (demo videosu) // Noir dedektif masası teması (kapalıyken eski koyu tema)
   wk4SameSource: boolean; // Küçük kriz W-K4
   wk8JsonUpdate: boolean; // Küçük kriz W-K8
   crisis1: boolean;
@@ -15,6 +16,7 @@ export const DEFAULT_FLAGS: Flags = {
   aiDialogue: false,
   hints: true,
   noirTheme: true,
+  directorMode: true,
   wk4SameSource: true,
   wk8JsonUpdate: true,
   crisis1: true,
@@ -26,6 +28,7 @@ export const FLAG_LABELS: Record<keyof Flags, string> = {
   aiDialogue: 'AI diyalog (Gemini)',
   hints: 'Pano ipuçları',
   noirTheme: 'Noir dedektif teması',
+  directorMode: 'Çekim modu (R tuşu)',
   wk4SameSource: 'W-K4 Aynı kaynak uyarısı',
   wk8JsonUpdate: 'W-K8 JSON ile vaka güncelleme',
   crisis1: 'Kriz 1 (W-B1)',
